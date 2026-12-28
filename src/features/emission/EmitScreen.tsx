@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -66,12 +66,29 @@ export function EmitScreen() {
     setRequestId(newRequestId());
   };
 
+  // The sale a new recording replaced, to bring it back if that recording comes to nothing.
+  const replaced = useRef<{ draft: Draft; heard: Dictation | null } | null>(null);
+  const startOver = () => {
+    replaced.current = { draft, heard };
+    change(emptyDraft(draft.doc));
+    setHeard(null);
+    setTried(false);
+  };
+  const keep = () => {
+    if (!replaced.current) return;
+    change(replaced.current.draft);
+    setHeard(replaced.current.heard);
+    replaced.current = null;
+  };
+
   const fillFrom = (dictation: Dictation) => {
-    const previous = { draft, heard };
+    const over = replaced.current;
+    const previous = over ?? { draft, heard };
+    replaced.current = null;
     change(dictatedDraft(dictation, documents));
     setHeard(dictation);
     setTried(true); // show what is missing right away, before she looks for it
-    toast("Listo, revisa los datos.", {
+    toast(over ? "Venta nueva. Se borró la anterior." : "Listo, revisa los datos.", {
       undo: () => {
         change(previous.draft);
         setHeard(previous.heard);
@@ -167,7 +184,7 @@ export function EmitScreen() {
               <div className="flex min-w-0 flex-col gap-6">
                 <h1 className="sr-only">Emitir boleta o factura</h1>
                 {companyId && setup.data?.dictation ? (
-                  <DictateButton companyId={companyId} current={currentSale(draft)} onDictated={fillFrom} />
+                  <DictateButton companyId={companyId} current={currentSale(draft)} onStartOver={startOver} onKeep={keep} onDictated={fillFrom} />
                 ) : (
                   <p className="text-[14px] text-text-muted">El dictado por voz todavía no está activado.</p>
                 )}
@@ -184,6 +201,7 @@ export function EmitScreen() {
                 <section className="flex flex-col gap-3">
                   <h2 className={H2}>¿Para quién?</h2>
                   <ClientFields
+                    lookupCompanyId={setup.data?.client_lookup ? companyId : null}
                     doc={draft.doc}
                     client={draft.client}
                     total={total}
