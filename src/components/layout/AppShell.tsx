@@ -24,6 +24,10 @@ import { usePresence } from "./usePresence";
 import { useSectionSlide } from "./useSectionSlide";
 import { useSidewaysPage } from "./useSidewaysPage";
 
+/** Screens an account can open before the welcome flow. «/» only forwards to `homeRoute`, which decides. */
+const opensWithoutSetup = (pathname: string) =>
+  ["/", "/login", "/welcome", "/emitir"].includes(pathname) || pathname.startsWith("/premium");
+
 /** Layout effects commit before paint, so the guard never lets a wrong screen flash. */
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -38,9 +42,8 @@ function redirectTargetFor(pathname: string): string | null {
   if (pathname === "/login") return null;
   // Sellers only run the till: anything outside their routes sends them back to it.
   if (getRole() === "seller") return isSellerRoute(pathname) ? null : "/sales/new";
-  // A freshly created account goes through the welcome flow first.
-  const onAppScreen = pathname !== "/welcome" && !pathname.startsWith("/premium");
-  if (onAppScreen && isOnboardingPending()) return "/welcome";
+  // A freshly created account goes through the welcome flow first («Emitir» needs no setup).
+  if (!opensWithoutSetup(pathname) && isOnboardingPending()) return "/welcome";
   return null;
 }
 
@@ -62,15 +65,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // An account that never finished the welcome flow and still has no products starts there.
   useEffect(() => {
     if (gate !== "ok") return;
-    const onAppScreen = pathname !== "/login" && pathname !== "/welcome" && !pathname.startsWith("/premium");
-    if (onAppScreen && getRole() !== "seller") void checkServerOnboarding((to) => router.replace(to));
+    if (!opensWithoutSetup(pathname) && getRole() !== "seller") void checkServerOnboarding((to) => router.replace(to));
   }, [gate, pathname, router]);
 
   // Neutral ground while deciding: same background as the app, so the hand-off is invisible.
   if (gate !== "ok") return <div aria-hidden className="min-h-screen bg-background" />;
 
-  // Sign-in, checkout and the welcome flow are full-screen stages without navigation.
-  if (pathname === "/login" || pathname.startsWith("/premium/") || pathname === "/welcome") {
+  // Sign-in, checkout, the welcome flow and «Emitir» are full-screen stages without navigation.
+  if (pathname === "/login" || pathname.startsWith("/premium/") || pathname === "/welcome" || pathname === "/emitir") {
     return <ToastProvider>{children}</ToastProvider>;
   }
 

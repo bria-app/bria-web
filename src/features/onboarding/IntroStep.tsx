@@ -1,4 +1,5 @@
 import { ArrowRight, Clock, PackageOpen, Palette, Receipt, Store, Tags, Users, Wand2, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 const PLAN: { icon: LucideIcon; title: string; text: string }[] = [
@@ -47,6 +48,9 @@ export function IntroStep({ firstName, companyName, onStart }: { firstName: stri
         <span className="flex items-center gap-1.5 text-[13px] text-text-muted">
           <Clock aria-hidden className="h-3.5 w-3.5" /> Unos 5 minutos
         </span>
+        <Link href="/emitir" className="flex min-h-11 items-center text-[14px] font-semibold text-accent-text">
+          Solo quiero emitir boletas y facturas
+        </Link>
       </div>
     </div>
   );
