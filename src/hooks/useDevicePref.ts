@@ -54,7 +54,11 @@ const SIDES = ["abajo", "izquierda"] as const;
 const MOTIONS = ["subir", "deslizar"] as const;
 const FLOWS = ["abajo", "lado"] as const;
 const VIEWS = ["tabla", "tarjetas"] as const;
+const STARTS = ["inicio", "emitir"] as const;
 
+/** First screen on this device: the usual one, or straight to «Emitir». Read outside React by `homeRoute`. */
+export const START_SCREEN_KEY = "bria-start-screen";
+export const useStartScreen = () => useDevicePref<(typeof STARTS)[number]>(START_SCREEN_KEY, STARTS, "inicio");
 /** Where the dock sits: along the bottom or as a column on the left edge. */
 export const useDockSide = () => useDevicePref<DockSide>("bria-dock-side", SIDES, "abajo");
 /** How a new section arrives: rising in place, or sliding in from the side (with swipe between sections). */
