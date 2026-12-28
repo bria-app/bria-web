@@ -38,6 +38,16 @@ export interface EmissionSetup {
   problem: string | null;
   /** Whether a sale can be dictated. */
   dictation: boolean;
+  /** Whether a DNI or RUC brings the customer's name. */
+  client_lookup: boolean;
+}
+
+export interface ClientFound {
+  number: string;
+  name: string;
+  address: string;
+  /** Something to look at before issuing, or empty. */
+  warning: string;
 }
 
 export interface PricePart {

@@ -4,8 +4,11 @@ import { TextField } from "@/components/ui/TextField";
 import { clientRequired, type ClientData } from "@/features/pos/client";
 import type { ElectronicDocument, EmissionDocumentType } from "@/types/emission";
 import { knownClient } from "./draft";
+import { useClientLookup } from "./useClientLookup";
 
 interface ClientFieldsProps {
+  /** Given only when the name can be looked up from the DNI or RUC. */
+  lookupCompanyId: string | null;
   doc: EmissionDocumentType;
   client: ClientData;
   total: number;
@@ -16,10 +19,11 @@ interface ClientFieldsProps {
 }
 
 /** Who it is for: RUC and business name on a factura; optional DNI and name on a small boleta. */
-export function ClientFields({ doc, client, total, documents, onChange, phone, onPhone }: ClientFieldsProps) {
+export function ClientFields({ lookupCompanyId, doc, client, total, documents, onChange, phone, onPhone }: ClientFieldsProps) {
   const factura = doc === "factura";
   const optional = clientRequired(doc, total) ? undefined : "Opcional";
   const digits = factura ? 11 : 8;
+  const lookup = useClientLookup(lookupCompanyId, client, onChange);
 
   const setNumber = (value: string) => {
     const docNumber = value.replace(/\D/g, "").slice(0, digits);
@@ -40,7 +44,7 @@ export function ClientFields({ doc, client, total, documents, onChange, phone, o
       />
       <TextField
         label={factura ? "Razón social" : "Nombre"}
-        hint={optional}
+        hint={lookup?.message || optional}
         autoComplete="off"
         maxLength={250}
         value={client.name}

@@ -1,6 +1,6 @@
 /** Module «Emitir»: boletas and facturas sent to SUNAT. */
 import { API_BASE_URL, apiClient } from "@/services/api/client";
-import type { CurrentSale, Dictation, ElectronicDocument, EmissionSetup, IssueBody } from "@/types/emission";
+import type { ClientFound, CurrentSale, Dictation, ElectronicDocument, EmissionSetup, IssueBody } from "@/types/emission";
 
 const base = (companyId: string) => `/companies/${companyId}/electronic-documents`;
 
@@ -10,6 +10,7 @@ export const sharedPdfUrl = (d: ElectronicDocument) =>
 
 export const emissionApi = {
   setup: (companyId: string) => apiClient.get<EmissionSetup>(`${base(companyId)}/setup`),
+  client: (companyId: string, number: string) => apiClient.get<ClientFound>(`${base(companyId)}/clients/${number}`),
   list: (companyId: string) => apiClient.get<ElectronicDocument[]>(base(companyId)),
   issue: (companyId: string, body: IssueBody) => apiClient.post<ElectronicDocument>(base(companyId), body),
   dictate: (companyId: string, audio: Blob, current: CurrentSale | null) => {

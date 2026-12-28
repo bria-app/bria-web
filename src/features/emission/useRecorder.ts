@@ -52,13 +52,14 @@ export function useRecorder(onAudio: (audio: Blob) => void) {
     return () => window.clearInterval(timer);
   }, [state, finish]);
 
-  const start = async () => {
+  /** Whether it is recording: nothing is replaced when the microphone could not be opened. */
+  const start = async (): Promise<boolean> => {
     setError(null);
     setSeconds(0);
     // Browsers only offer the microphone over HTTPS (or on this same computer).
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("El micrófono necesita que bria se abra con una dirección segura (https).");
-      return;
+      return false;
     }
     setState("starting");
     try {
@@ -67,7 +68,10 @@ export function useRecorder(onAudio: (audio: Blob) => void) {
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       const release = () => stream.getTracks().forEach((t) => t.stop());
-      if (!mounted.current) return release();
+      if (!mounted.current) {
+        release();
+        return false;
+      }
       const next = new MediaRecorder(stream, { audioBitsPerSecond: 64_000 });
       const chunks: Blob[] = [];
       next.ondataavailable = (e) => chunks.push(e.data);
@@ -81,9 +85,11 @@ export function useRecorder(onAudio: (audio: Blob) => void) {
       recorder.current = next;
       next.start();
       setState("recording");
+      return true;
     } catch (err) {
       setState("idle");
       setError(explain(err));
+      return false;
     }
   };
 
