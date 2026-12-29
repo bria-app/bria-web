@@ -12,6 +12,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { EntryCurtain, clearEntry, peekEntry } from "@/components/brand/EntryCurtain";
 import { FirstStepsPanel } from "@/features/first-steps/FirstStepsPanel";
 import { FirstStepsProvider } from "@/features/first-steps/FirstStepsProvider";
+import { AssistantProvider } from "@/features/assistant/AssistantProvider";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { Dock } from "./Dock";
@@ -71,14 +72,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Neutral ground while deciding: same background as the app, so the hand-off is invisible.
   if (gate !== "ok") return <div aria-hidden className="min-h-screen bg-background" />;
 
-  // Sign-in, checkout, the welcome flow and «Emitir» are full-screen stages without navigation.
-  if (pathname === "/login" || pathname.startsWith("/premium/") || pathname === "/welcome" || pathname.startsWith("/emitir")) {
+  // Sign-in, checkout and the welcome flow are full-screen stages without navigation.
+  if (pathname === "/login" || pathname.startsWith("/premium/") || pathname === "/welcome") {
     return <ToastProvider>{children}</ToastProvider>;
   }
 
   return (
     <ToastProvider>
-      <Shell pathname={pathname}>{children}</Shell>
+      <AssistantProvider>
+        {/* «Emitir» is full-screen too, but bria can be called from it. */}
+        {pathname.startsWith("/emitir") ? children : <Shell pathname={pathname}>{children}</Shell>}
+      </AssistantProvider>
     </ToastProvider>
   );
 }

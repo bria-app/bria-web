@@ -13,9 +13,10 @@ export const emissionApi = {
   client: (companyId: string, number: string) => apiClient.get<ClientFound>(`${base(companyId)}/clients/${number}`),
   list: (companyId: string) => apiClient.get<ElectronicDocument[]>(base(companyId)),
   issue: (companyId: string, body: IssueBody) => apiClient.post<ElectronicDocument>(base(companyId), body),
-  dictate: (companyId: string, audio: Blob, current: CurrentSale | null) => {
+  dictate: (companyId: string, said: { audio: Blob } | { text: string }, current: CurrentSale | null) => {
     const form = new FormData();
-    form.append("audio", audio, "venta");
+    if ("audio" in said) form.append("audio", said.audio, "venta");
+    else form.append("text", said.text);
     if (current) form.append("current", JSON.stringify(current));
     return apiClient.post<Dictation>(`${base(companyId)}/dictation`, form);
   },
@@ -29,6 +30,9 @@ export const emissionApi = {
   saveCredentials: (companyId: string, form: FormData) => apiClient.put<Activation>(`${base(companyId)}/activation/credentials`, form),
   setLive: (companyId: string, live: boolean, password: string, ruc: string) =>
     apiClient.put<Activation>(`${base(companyId)}/activation/live`, { live, password, ruc }),
+  /** The last number SUNAT shows for a series: bria goes on after it. It never goes back. */
+  confirmNumber: (companyId: string, series: string, last: number, password: string) =>
+    apiClient.put<Activation>(`${base(companyId)}/activation/numbering`, { series, last, password }),
   deleteCredentials: (companyId: string, password: string) =>
     apiClient.post<Activation>(`${base(companyId)}/activation/delete`, { password }),
   pdf: async (companyId: string, id: string): Promise<Blob> => (await apiClient.getBlob(`${base(companyId)}/${id}/pdf`)).blob,

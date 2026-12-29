@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useUnsaved } from "@/hooks/useUnsaved";
 import dynamic from "next/dynamic";
 import { useToast } from "@/components/ui/Toast";
 import { DialogLoading, useOpenedOnce } from "@/components/ui/lazyDialog";
@@ -52,6 +53,7 @@ export function PurchaseForm({ companyId, suppliers, catalog, initialSupplierId,
     });
     return known.length > 0 ? known : [newLine()];
   });
+  useUnsaved(lines.some((l) => l.productId || l.name.trim()));
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

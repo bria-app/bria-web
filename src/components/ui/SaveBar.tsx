@@ -1,3 +1,4 @@
+import { useUnsaved } from "@/hooks/useUnsaved";
 import { Button } from "./Button";
 
 interface SaveBarProps {
@@ -10,6 +11,7 @@ interface SaveBarProps {
 
 /** Sticky ink bar shown while a record has unsaved edits. Stays above the bottom dock (`--dock-clear`, set by AppShell). */
 export function SaveBar({ message, saving, onSave, onDiscard }: SaveBarProps) {
+  useUnsaved(true);
   return (
     <div role="status" className="sticky bottom-[calc(var(--dock-clear,0px)+1.25rem)] z-20 flex flex-wrap items-center gap-3 rounded-2xl bg-strong px-4 py-3 text-strong-foreground shadow-soft-xl">
       <span className="min-w-0 flex-1 basis-[200px] text-sm font-semibold">{message}</span>

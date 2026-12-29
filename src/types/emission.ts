@@ -81,6 +81,8 @@ export interface Dictation {
   lines: { description: string; quantity: string; unit_price: string; choice: PriceChoice | null }[];
   /** What the person must check or complete. */
   doubts: string[];
+  /** It was not a sale but something for bria («llévame al inicio»). */
+  other: boolean;
 }
 
 /** What the form already holds, sent with a voice note that adds to it or corrects it. */
@@ -118,4 +120,9 @@ export interface Activation {
   certificate_name: string;
   certificate_expires_at: string | null;
   sol_user_hint: string;
+  numbering: { series: string; name: string; next: number }[];
+  /** A number SUNAT already had: nothing is issued until the owner checks it. Empty when all is well. */
+  clash: string;
+  /** Last automatic copy of the database, or null when there is none. */
+  last_backup_at: string | null;
 }
