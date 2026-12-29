@@ -26,7 +26,7 @@ import { useSidewaysPage } from "./useSidewaysPage";
 
 /** Screens an account can open before the welcome flow. «/» only forwards to `homeRoute`, which decides. */
 const opensWithoutSetup = (pathname: string) =>
-  ["/", "/login", "/welcome", "/emitir"].includes(pathname) || pathname.startsWith("/premium");
+  ["/", "/login", "/welcome"].includes(pathname) || pathname.startsWith("/emitir") || pathname.startsWith("/premium");
 
 /** Layout effects commit before paint, so the guard never lets a wrong screen flash. */
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -72,7 +72,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (gate !== "ok") return <div aria-hidden className="min-h-screen bg-background" />;
 
   // Sign-in, checkout, the welcome flow and «Emitir» are full-screen stages without navigation.
-  if (pathname === "/login" || pathname.startsWith("/premium/") || pathname === "/welcome" || pathname === "/emitir") {
+  if (pathname === "/login" || pathname.startsWith("/premium/") || pathname === "/welcome" || pathname.startsWith("/emitir")) {
     return <ToastProvider>{children}</ToastProvider>;
   }
 

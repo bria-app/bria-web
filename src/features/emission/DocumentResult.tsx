@@ -9,7 +9,8 @@ import { soles } from "@/lib/format";
 import { emissionApi, sharedPdfUrl } from "@/services/api/emission";
 import type { ElectronicDocument } from "@/types/emission";
 import { isMobile } from "./draft";
-import { DOC_LABEL } from "./labels";
+import { CancelDocument } from "./CancelDocument";
+import { docLabel } from "./labels";
 
 const VIEW = {
   aceptado: { icon: CircleCheck, tone: "text-success", title: "Aceptada por SUNAT" },
@@ -37,10 +38,12 @@ interface DocumentResultProps {
   /** Customer's mobile, when it was given for this sale. */
   phone?: string;
   onUpdate: (document: ElectronicDocument) => void;
+  /** Whether this person may undo it. */
+  canCancel: boolean;
 }
 
 /** One issued comprobante: SUNAT's answer and its PDF. */
-export function DocumentResult({ companyId, document: d, phone: given = "", onUpdate }: DocumentResultProps) {
+export function DocumentResult({ companyId, document: d, phone: given = "", onUpdate, canCancel }: DocumentResultProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Loaded ahead: phones only open the share menu right after a tap, not after a download.
@@ -48,8 +51,8 @@ export function DocumentResult({ companyId, document: d, phone: given = "", onUp
   const [phone, setPhone] = useState(given);
   const [downloaded, setDownloaded] = useState(false);
   const { icon: Icon, tone, title } = VIEW[d.status];
-  const label = DOC_LABEL[d.document_type];
-  const text = `Hola, te envío tu ${label.toLowerCase()} ${d.number} por ${soles(d.total)}. ¡Gracias por tu compra!`;
+  const label = docLabel(d);
+  const text = `Hola, te envío tu ${label.toLowerCase()} ${d.number} por ${soles(d.total)}. ${d.corrects_number ? `Anula la ${d.document_type} ${d.corrects_number}.` : "¡Gracias por tu compra!"}`;
   const file = pdf.data && new File([pdf.data], `${label} ${d.number}.pdf`, { type: "application/pdf" });
   const link = sharedPdfUrl(d);
   const viaMenu = !!file && sharesFiles(file);
@@ -92,13 +95,17 @@ export function DocumentResult({ companyId, document: d, phone: given = "", onUp
       <div role="status" className="flex flex-col gap-1">
         <p className="font-display text-[24px] font-bold tracking-[-0.02em]">{title}</p>
         <p className="text-[15px] text-text-secondary">
-          {DOC_LABEL[d.document_type]} <span className="font-mono">{d.number}</span>
+          {label} <span className="font-mono">{d.number}</span>
         </p>
         <p className="font-mono text-[30px] font-semibold">{soles(d.total)}</p>
         <p className="break-words text-[15px] text-text-secondary">{d.client_name || "Cliente sin nombre"}</p>
       </div>
       {d.status !== "aceptado" && <p className="w-full break-words rounded-xl bg-surface-muted px-4 py-3 text-[14px] text-text-secondary">{d.sunat_message}</p>}
-      <p className="text-[13px] text-text-muted">Es una prueba: no tiene valor y no aparece en SUNAT.</p>
+      {d.corrects_number && <p className="text-[15px] text-text-secondary">Anula la {d.document_type} {d.corrects_number}</p>}
+      {d.cancelled_by && (
+        <p className="w-full rounded-xl bg-danger-soft px-4 py-3 text-[14px] font-semibold text-danger">Anulada con la nota de crédito {d.cancelled_by}</p>
+      )}
+      {d.environment === "beta" && <p className="text-[13px] text-text-muted">Es una prueba: no tiene valor y no aparece en SUNAT.</p>}
       <div className="flex w-full flex-col gap-2">
         {d.status === "pendiente" && (
           <Button size="lg" loading={sending} onClick={resend} className="h-14 text-[16px]">
@@ -137,6 +144,7 @@ export function DocumentResult({ companyId, document: d, phone: given = "", onUp
             <Download aria-hidden className="h-5 w-5" /> Guardar el PDF
           </Button>
         )}
+        {canCancel && d.can_cancel && <CancelDocument companyId={companyId} document={d} onCancelled={onUpdate} />}
         {(error || pdf.error) && (
           <p role="alert" className="text-[14px] text-danger">
             {error ?? pdf.error}

@@ -1,6 +1,6 @@
 /** Module «Emitir»: boletas and facturas sent to SUNAT. */
 import { API_BASE_URL, apiClient } from "@/services/api/client";
-import type { ClientFound, CurrentSale, Dictation, ElectronicDocument, EmissionSetup, IssueBody } from "@/types/emission";
+import type { Activation, CancelReason, ClientFound, CurrentSale, Dictation, ElectronicDocument, EmissionSetup, IssueBody } from "@/types/emission";
 
 const base = (companyId: string) => `/companies/${companyId}/electronic-documents`;
 
@@ -20,5 +20,16 @@ export const emissionApi = {
     return apiClient.post<Dictation>(`${base(companyId)}/dictation`, form);
   },
   resend: (companyId: string, id: string) => apiClient.post<ElectronicDocument>(`${base(companyId)}/${id}/send`),
+  /** Returns the credit note. */
+  cancel: (companyId: string, id: string, requestId: string, reason: CancelReason) =>
+    apiClient.post<ElectronicDocument>(`${base(companyId)}/${id}/cancel`, { request_id: requestId, reason }),
+  backup: async (companyId: string, year: number, month: number): Promise<Blob> =>
+    (await apiClient.getBlob(`${base(companyId)}/backup?year=${year}&month=${month}`)).blob,
+  activation: (companyId: string) => apiClient.get<Activation>(`${base(companyId)}/activation`),
+  saveCredentials: (companyId: string, form: FormData) => apiClient.put<Activation>(`${base(companyId)}/activation/credentials`, form),
+  setLive: (companyId: string, live: boolean, password: string, ruc: string) =>
+    apiClient.put<Activation>(`${base(companyId)}/activation/live`, { live, password, ruc }),
+  deleteCredentials: (companyId: string, password: string) =>
+    apiClient.post<Activation>(`${base(companyId)}/activation/delete`, { password }),
   pdf: async (companyId: string, id: string): Promise<Blob> => (await apiClient.getBlob(`${base(companyId)}/${id}/pdf`)).blob,
 };
