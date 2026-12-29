@@ -188,9 +188,13 @@ function get<T>(path: string): Promise<T> {
 }
 
 /** Fetches a file response as a blob, regardless of content-type, with its filename. */
-async function requestBlob(path: string): Promise<{ blob: Blob; filename: string }> {
+async function requestBlob(path: string, body?: unknown): Promise<{ blob: Blob; filename: string }> {
   const response = await sendWithSession((token) =>
-    send(`${API_BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+    send(`${API_BASE_URL}${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body !== undefined && { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
   );
   if (!response.ok) throw await errorFrom(response);
 
@@ -208,4 +212,5 @@ export const apiClient = {
   put: <T>(path: string, body?: unknown) => request<T>("PUT", path, body),
   del: <T>(path: string) => request<T>("DELETE", path),
   getBlob: (path: string) => requestBlob(path),
+  postForBlob: (path: string, body: unknown) => requestBlob(path, body),
 };

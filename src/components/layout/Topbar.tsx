@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useRole } from "@/hooks/useRole";
 import { activeItem, navFor } from "./navigation";
 import { NotificationsMenu } from "./NotificationsMenu";
+import { WakeButton } from "@/features/assistant/WakeButton";
 import { FirstStepsLauncher } from "@/features/first-steps/FirstStepsLauncher";
 
 interface TopbarProps {
@@ -52,6 +53,7 @@ export function Topbar({ onCreate, onOpenMenu }: TopbarProps) {
         </ol>
       </nav>
       {onOpenMenu && <FirstStepsLauncher variant="topbar" />}
+      <WakeButton />
       <NotificationsMenu />
       {!isSeller && (
         <button

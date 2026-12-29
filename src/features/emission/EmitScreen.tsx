@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -12,16 +12,20 @@ import { Wordmark } from "@/components/brand/Wordmark";
 import { useApi } from "@/hooks/useApi";
 import { useCompanyId } from "@/hooks/useCompanyId";
 import { useStartScreen } from "@/hooks/useDevicePref";
+import { useSpaceKey } from "@/hooks/useSpaceKey";
+import { useUnsaved } from "@/hooks/useUnsaved";
 import { useRole } from "@/hooks/useRole";
 import { soles } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { emissionApi } from "@/services/api/emission";
 import type { Dictation, ElectronicDocument, IssueBody } from "@/types/emission";
 import { EMPTY_CLIENT } from "@/features/pos/client";
+import { WakeButton } from "@/features/assistant/WakeButton";
 import { ClientFields } from "./ClientFields";
 import { DictateButton } from "./DictateButton";
 import { DocumentResult } from "./DocumentResult";
 import { DocumentTypePicker } from "./DocumentTypePicker";
+import { onSale } from "./dictatedSale";
 import { HeardPanel } from "./HeardPanel";
 import { LinesEditor } from "./LinesEditor";
 import { PriceQuestions } from "./PriceQuestions";
@@ -55,10 +59,22 @@ export function EmitScreen() {
   const [issuedPhone, setIssuedPhone] = useState("");
   const [opened, setOpened] = useState<ElectronicDocument | null>(null);
 
+  // With one just issued on screen, Space goes straight to dictating the next.
+  const [dictateNext, setDictateNext] = useState(false);
+  const next = (dictate: boolean) => {
+    setDictateNext(dictate);
+    setIssued(null);
+  };
+  useSpaceKey({ press: () => next(true), release: () => undefined }, !!issued && !!setup.data?.dictation);
+
+  // A sale told to bria needs the form in front.
+  useEffect(() => onSale(() => next(false)), []);
+
   const [heard, setHeard] = useState<Dictation | null>(null);
   const toast = useToast();
 
   const total = draftTotal(draft);
+  useUnsaved(currentSale(draft) !== null);
   const problem = draftProblem(draft);
 
   const change = (patch: Partial<Draft>) => {
@@ -160,8 +176,9 @@ export function EmitScreen() {
         <Wordmark className="text-[24px]" />
         {setup.data && (real ? <Badge tone="success">Emisión real</Badge> : <Badge tone="warning">Modo prueba</Badge>)}
         <Link href="/dashboard" className="ml-auto flex min-h-11 items-center text-[14px] font-semibold text-text-secondary">
-          Ver todo bria
+          Ver todo<span className="hidden sm:inline">&nbsp;bria</span>
         </Link>
+        <WakeButton onSpace={!!blocked || !setup.data?.dictation} />
       </header>
 
       <main className={cn("mx-auto flex max-w-xl flex-col gap-8 px-5 pt-5 lg:max-w-7xl lg:px-8 lg:pb-10", issued ? "pb-10" : "pb-44")}>
@@ -174,7 +191,7 @@ export function EmitScreen() {
           {issued && companyId ? (
             <div className="mx-auto flex w-full max-w-xl flex-col gap-2 pt-4">
               <DocumentResult companyId={companyId} document={issued} phone={issuedPhone} canCancel={isAdmin} onUpdate={(d) => { setIssued(d); recent.reload(); }} />
-              <Button variant="secondary" size="lg" className="h-14 text-[16px]" onClick={() => setIssued(null)}>
+              <Button variant="secondary" size="lg" className="h-14 text-[16px]" onClick={() => next(false)}>
                 Emitir otra
               </Button>
               <div className="pt-6">{history}</div>
@@ -191,7 +208,7 @@ export function EmitScreen() {
               <div className="flex min-w-0 flex-col gap-6">
                 <h1 className="sr-only">Emitir boleta o factura</h1>
                 {companyId && setup.data?.dictation ? (
-                  <DictateButton companyId={companyId} current={currentSale(draft)} onStartOver={startOver} onKeep={keep} onDictated={fillFrom} />
+                  <DictateButton companyId={companyId} current={currentSale(draft)} onStartOver={startOver} onKeep={keep} onDictated={fillFrom} autoStart={dictateNext} />
                 ) : (
                   <p className="text-[14px] text-text-muted">El dictado por voz todavía no está activado.</p>
                 )}

@@ -637,6 +637,69 @@
 .acc-fill { transform-origin: left; animation: acc-bar-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes acc-bar-x { from { transform: scaleX(0); } to { transform: none; } }
 
+/* ── bria awake (features/assistant) ─────────────────────────────────────────── */
+/* No window: only the bottom darkens, as high as the chat needs; above, the page stays as it is.
+   The breeze (Breeze.tsx) surges from the lower edge and bria comes up in it. Always in dark tokens
+   (data-mode on the dialog): its ground is dark. */
+.bria-stage {
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0;
+  overflow: hidden; border: 0; outline: none; background: none; color: rgb(var(--c-text));
+}
+.bria-stage::backdrop { background: none; }
+/* `--tall`: the height of the chat, set by AssistantDialog, so text never lands on the bare page. */
+.bria-shade {
+  position: absolute; inset: auto 0 0; height: calc(var(--tall, 45dvh) + 14dvh); pointer-events: none;
+  background: rgb(14 13 16 / 0.93); backdrop-filter: blur(16px);
+  mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.1) 4dvh, rgb(0 0 0 / 0.45) 9dvh, rgb(0 0 0 / 0.86) 14dvh, #000 20dvh);
+  animation: bria-shade 0.7s var(--ease-out); transition: height 0.5s var(--ease-out), opacity 0.4s ease-in, transform 0.42s ease-in;
+}
+.bria-stage[data-leaving] .bria-shade { opacity: 0; transform: translateY(30%); }
+@keyframes bria-shade { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+.bria-stage[data-leaving] { pointer-events: none; }
+.breeze { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background: radial-gradient(70% 34% at 50% 78%, rgb(var(--c-primary) / 0.35), transparent); }
+.breeze[data-live] { background: none; }
+.bria-chat { position: absolute; inset: auto 0 0; max-height: 100%; display: flex; flex-direction: column; align-items: center; transition: opacity 0.3s ease-in, transform 0.42s cubic-bezier(0.6, 0, 0.9, 0.4); }
+.bria-stage[data-leaving] .bria-chat { opacity: 0; transform: translateY(22vh); }
+.bria-log {
+  display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 720px; min-height: 0; max-height: 48dvh; overflow-y: auto; scrollbar-width: none;
+  padding: 24px 24px 16px; mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.bria-place { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 28px; }
+.bria-controls { display: flex; flex-shrink: 0; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 780px; padding: 2px 20px calc(env(safe-area-inset-bottom) + 20px); }
+.bria-place > .orb-button { animation: bria-surge 0.95s var(--ease-spring) backwards; }
+.bria-place > :not(.orb-button), .bria-controls { animation: rise 0.5s 0.4s var(--ease-out) backwards; }
+.said, .bria-log > :first-child { animation: bria-words 0.6s var(--ease-out) backwards; }
+@keyframes bria-surge { from { transform: translateY(60vh) scale(0.3); } to { transform: none; } }
+@keyframes bria-words { from { opacity: 0; transform: translateY(26px); filter: blur(10px); } to { transform: none; filter: none; } }
+
+/* The wordmark's dot. It wakes up: grows from a dot, sends two waves and opens its eyes. */
+.orb-button { border-radius: 9999px; padding: 10px; }
+.orb { --size: 72px; position: relative; display: grid; place-items: center; width: var(--size); height: var(--size); flex-shrink: 0; }
+.orb-small { --size: 26px; }
+.orb-body {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 9999px; background: rgb(var(--c-primary));
+  scale: calc(1 + var(--level, 0) * 0.22); animation: orb-wake 0.7s var(--ease-spring) both;
+}
+.orb-eyes { display: flex; gap: calc(var(--size) * 0.15); transition: transform 0.3s var(--ease-out); }
+.orb-eye {
+  width: calc(var(--size) * 0.095); height: calc(var(--size) * 0.24); border-radius: 9999px; background: rgb(var(--c-on-primary));
+  animation: orb-open 0.75s 0.2s var(--ease-out) backwards, orb-blink 4.6s 1.6s infinite;
+}
+.orb-ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid rgb(var(--c-primary)); opacity: 0; animation: orb-wave 1s 0.25s var(--ease-out); }
+.orb-ring-2 { animation-delay: 0.45s; }
+.orb[data-mood="listening"] .orb-ring { animation: orb-wave 1.9s var(--ease-out) infinite; }
+.orb[data-mood="listening"] .orb-ring-2 { animation-delay: 0.95s; }
+.orb[data-mood="thinking"] .orb-eyes { animation: orb-look 1.5s ease-in-out infinite; }
+.orb[data-mood="speaking"] .orb-eyes { animation: orb-talk 0.52s ease-in-out infinite alternate; }
+.orb-small .orb-ring { display: none; }
+.orb-small .orb-body { animation: none; }
+@keyframes orb-wake { 0% { transform: scale(0.1); } 100% { transform: none; } }
+@keyframes orb-open { 0%, 45% { transform: scaleY(0.12); } 70% { transform: scaleY(1.15); } 100% { transform: none; } }
+@keyframes orb-blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(0.1); } }
+@keyframes orb-wave { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.65); } }
+@keyframes orb-look { 0%, 100% { transform: translate(-14%, -30%); } 50% { transform: translate(14%, -30%); } }
+@keyframes orb-talk { from { transform: translateY(4%); } to { transform: translateY(-14%); } }
+
 /* Reduced motion: honours both the OS setting and the in-app preference. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

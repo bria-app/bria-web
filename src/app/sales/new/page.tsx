@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useToast } from "@/components/ui/Toast";
 import { useCompanyId } from "@/hooks/useCompanyId";
 import { useProfile } from "@/hooks/useProfile";
+import { useUnsaved } from "@/hooks/useUnsaved";
 import { useRole } from "@/hooks/useRole";
 import { ApiError } from "@/services/api/client";
 import { posApi } from "@/services/api/pos";
@@ -32,6 +33,7 @@ export default function TillPage() {
   const toast = useToast();
   const searchRef = useRef<HTMLInputElement>(null);
   const till = useTill(companyId);
+  useUnsaved(till.lines.length > 0);
   const [cameraOpen, setCameraOpen] = useState(false);
   // Loaded on the first opening and kept mounted, so the dialog closes and returns focus normally.
   const [cameraLoaded, setCameraLoaded] = useState(false);

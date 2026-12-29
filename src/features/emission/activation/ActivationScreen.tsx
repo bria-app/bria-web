@@ -8,11 +8,13 @@ import { DataState } from "@/components/ui/DataState";
 import { useApi } from "@/hooks/useApi";
 import { useCompanyId } from "@/hooks/useCompanyId";
 import { useRole } from "@/hooks/useRole";
+import { dateTime } from "@/lib/format";
 import { emissionApi } from "@/services/api/emission";
 import type { Activation } from "@/types/emission";
 import { BackupForm } from "./BackupForm";
 import { CredentialsForm } from "./CredentialsForm";
 import { LiveSwitch } from "./LiveSwitch";
+import { NumberingForm } from "./NumberingForm";
 
 const CARD = "flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5";
 const H2 = "font-display text-[20px] font-bold tracking-[-0.02em]";
@@ -28,6 +30,8 @@ export function ActivationScreen() {
   const state = saved ?? loaded.data;
   const [now] = useState(() => Date.now());
   const left = state?.certificate_expires_at ? Math.floor((new Date(state.certificate_expires_at).getTime() - now) / 86_400_000) : 0;
+
+  const stale = !!state && (!state.last_backup_at || now - new Date(state.last_backup_at).getTime() > 2 * 86_400_000);
 
   return (
     <div className="min-h-dvh bg-background text-text-primary">
@@ -108,7 +112,16 @@ export function ActivationScreen() {
                   </section>
                 )}
                 <section className={CARD}>
+                  <h2 className={H2}>Numeración</h2>
+                  <NumberingForm key={state.clash} companyId={companyId} state={state} onChange={setSaved} />
+                </section>
+                <section className={CARD}>
                   <h2 className={H2}>Copia de respaldo</h2>
+                  <p className={stale ? "rounded-2xl bg-warning-soft p-4 text-[15px]" : "text-[15px] text-text-secondary"}>
+                    {!state.last_backup_at
+                      ? "La copia automática diaria todavía no está activa en el servidor."
+                      : `${stale ? "La copia automática se detuvo. La última es" : "bria guarda una copia de todo cada día. La última:"} ${dateTime(state.last_backup_at)}.`}
+                  </p>
                   <BackupForm companyId={companyId} />
                 </section>
               </>
