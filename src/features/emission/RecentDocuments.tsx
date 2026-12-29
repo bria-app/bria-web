@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { dateTime, soles } from "@/lib/format";
 import type { ElectronicDocument } from "@/types/emission";
-import { DOC_LABEL, STATUS } from "./labels";
+import { docLabel, STATUS } from "./labels";
 
 /** The latest comprobantes; a tap opens one to share it again or finish sending it. */
 export function RecentDocuments({ documents, onOpen }: { documents: ElectronicDocument[]; onOpen: (d: ElectronicDocument) => void }) {
@@ -17,12 +17,13 @@ export function RecentDocuments({ documents, onOpen }: { documents: ElectronicDo
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-semibold">{d.client_name || d.lines[0]?.description}</span>
                 <span className="block truncate text-[13px] text-text-muted">
-                  {DOC_LABEL[d.document_type]} {d.number} · {dateTime(d.issued_at)}
+                  {docLabel(d)} {d.number} · {dateTime(d.issued_at)}
+                  {d.environment === "beta" && " · Prueba"}
                 </span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1">
                 <span className="font-mono text-[15px]">{soles(d.total)}</span>
-                <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>
+                {d.cancelled_by ? <Badge tone="neutral">Anulada</Badge> : <Badge tone={STATUS[d.status].tone}>{STATUS[d.status].label}</Badge>}
               </span>
               <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-text-muted" />
             </button>

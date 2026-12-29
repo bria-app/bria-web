@@ -1,5 +1,7 @@
 /** Electronic comprobantes sent to SUNAT (module «Emitir»). Money arrives as decimal strings. */
 export type EmissionDocumentType = "boleta" | "factura";
+/** Only «produccion» has tax value. */
+export type EmissionEnvironment = "beta" | "produccion";
 export type EmissionStatus = "pendiente" | "aceptado" | "rechazado";
 
 export interface EmissionLine {
@@ -11,7 +13,7 @@ export interface EmissionLine {
 
 export interface ElectronicDocument {
   id: string;
-  environment: "beta";
+  environment: EmissionEnvironment;
   document_type: EmissionDocumentType;
   number: string;
   client_doc_type: "dni" | "ruc" | "none";
@@ -28,10 +30,15 @@ export interface ElectronicDocument {
   sunat_message: string;
   /** Secret part of the link that opens the PDF without an account; empty until SUNAT accepts it. */
   share_token: string;
+  /** On a credit note, the comprobante it undoes. */
+  corrects_number: string;
+  /** The credit note that undid this one, or empty. */
+  cancelled_by: string;
+  can_cancel: boolean;
 }
 
 export interface EmissionSetup {
-  environment: "beta";
+  environment: EmissionEnvironment;
   issuer_name: string;
   issuer_ruc: string;
   /** Why this company cannot issue yet, or null. */
@@ -87,6 +94,8 @@ export interface CurrentSale {
 }
 
 export interface IssueBody {
+  /** What the screen said. If the account changed mode meanwhile, nothing is issued. */
+  environment: EmissionEnvironment;
   /** One per comprobante: sending it again returns the same comprobante instead of a second one. */
   request_id: string;
   document_type: EmissionDocumentType;
@@ -95,4 +104,18 @@ export interface IssueBody {
   client_name: string;
   client_address: string;
   lines: { description: string; quantity: string; unit_price: string }[];
+}
+
+/** SUNAT catalog 09: the operation was called off, or everything was returned. */
+export type CancelReason = "01" | "06";
+
+export interface Activation {
+  /** Why this server cannot issue for real, or null. */
+  unavailable: string | null;
+  ruc: string;
+  configured: boolean;
+  live: boolean;
+  certificate_name: string;
+  certificate_expires_at: string | null;
+  sol_user_hint: string;
 }

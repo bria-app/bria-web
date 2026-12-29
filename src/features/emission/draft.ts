@@ -1,7 +1,7 @@
 /** The comprobante being written: plain text fields, checked with the same rules as the API. */
 import { round2 } from "@/lib/money";
 import { clientDocType, clientProblem, EMPTY_CLIENT, type ClientData } from "@/features/pos/client";
-import type { CurrentSale, Dictation, ElectronicDocument, EmissionDocumentType, IssueBody, PriceChoice, PricePart } from "@/types/emission";
+import type { CurrentSale, Dictation, ElectronicDocument, EmissionDocumentType, EmissionEnvironment, IssueBody, PriceChoice, PricePart } from "@/types/emission";
 
 export interface DraftLine {
   key: number;
@@ -86,8 +86,9 @@ export function draftProblem(d: Draft): string | null {
   return clientProblem(d.doc, d.client, draftTotal(d));
 }
 
-export function toBody(d: Draft, requestId: string): IssueBody {
+export function toBody(d: Draft, requestId: string, environment: EmissionEnvironment): IssueBody {
   return {
+    environment,
     request_id: requestId,
     document_type: d.doc,
     client_doc_type: clientDocType(d.doc, d.client.docNumber) as IssueBody["client_doc_type"],
@@ -117,7 +118,7 @@ export interface Frequent {
 /** What she sold lately, most repeated first, with its latest price. Nothing to register beforehand. */
 export function frequentItems(documents: ElectronicDocument[], max = 6): Frequent[] {
   const seen = new Map<string, Frequent & { times: number }>();
-  for (const line of documents.flatMap((d) => d.lines)) {
+  for (const line of documents.filter((d) => !d.corrects_number).flatMap((d) => d.lines)) {
     const key = line.description.toLowerCase();
     const item = seen.get(key);
     if (item) item.times++;

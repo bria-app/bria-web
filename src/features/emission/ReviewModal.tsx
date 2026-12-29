@@ -54,6 +54,11 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
     >
       {body && (
         <div className="flex flex-col gap-4 text-[15px]">
+          {body.environment === "produccion" ? (
+            <p className="rounded-xl bg-danger-soft px-3.5 py-3 text-[14px] font-semibold text-danger">Es real: quedará registrada en SUNAT.</p>
+          ) : (
+            <p className="rounded-xl bg-warning-soft px-3.5 py-3 text-[14px]">Modo prueba: no tiene valor.</p>
+          )}
           <div>
             <p className="text-[13px] text-text-muted">{label} para</p>
             <p className="break-words font-semibold">{body.client_name || "Cliente sin nombre"}</p>

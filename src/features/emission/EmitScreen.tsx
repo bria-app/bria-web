@@ -37,7 +37,7 @@ const H2 = "font-display text-[20px] font-bold tracking-[-0.02em]";
  */
 export function EmitScreen() {
   const companyId = useCompanyId();
-  const { isAdmin } = useRole();
+  const { role, isAdmin } = useRole();
   const setup = useApi(() => (companyId ? emissionApi.setup(companyId) : Promise.resolve(null)), [companyId]);
   const recent = useApi(() => (companyId ? emissionApi.list(companyId) : Promise.resolve([])), [companyId]);
   const documents = useMemo(() => recent.data ?? [], [recent.data]);
@@ -117,13 +117,15 @@ export function EmitScreen() {
     }
   };
 
+  const real = setup.data?.environment === "produccion";
+  const waiting = documents.filter((d) => d.status === "pendiente" && d.environment === "produccion").length;
   const blocked = setup.data?.problem ?? (isAdmin ? null : "Tu usuario no puede emitir comprobantes. Pídeselo al dueño de la cuenta.");
   const questions = draft.lines.filter((l) => l.choice);
 
   const openReview = () => {
     setTried(true);
     setError(null);
-    if (!problem) setReview(toBody(draft, requestId));
+    if (!problem && setup.data) setReview(toBody(draft, requestId, setup.data.environment));
   };
   const totalAndReview = (
     <>
@@ -156,17 +158,22 @@ export function EmitScreen() {
     <div className="min-h-dvh bg-background text-text-primary">
       <header className="mx-auto flex max-w-xl items-center gap-3 px-5 pt-5 lg:max-w-7xl lg:px-8">
         <Wordmark className="text-[24px]" />
-        <Badge tone="warning">Modo prueba</Badge>
+        {setup.data && (real ? <Badge tone="success">Emisión real</Badge> : <Badge tone="warning">Modo prueba</Badge>)}
         <Link href="/dashboard" className="ml-auto flex min-h-11 items-center text-[14px] font-semibold text-text-secondary">
           Ver todo bria
         </Link>
       </header>
 
       <main className={cn("mx-auto flex max-w-xl flex-col gap-8 px-5 pt-5 lg:max-w-7xl lg:px-8 lg:pb-10", issued ? "pb-10" : "pb-44")}>
+        {waiting > 0 && (
+          <p role="status" className="rounded-2xl bg-warning-soft p-4 text-[15px]">
+            {waiting === 1 ? "Un comprobante real todavía no llega" : `${waiting} comprobantes reales todavía no llegan`} a SUNAT. bria lo intenta cada 10 minutos; las facturas deben llegar antes de 3 días.
+          </p>
+        )}
         <DataState loading={setup.loading && !setup.data} error={setup.error} onRetry={setup.reload}>
           {issued && companyId ? (
             <div className="mx-auto flex w-full max-w-xl flex-col gap-2 pt-4">
-              <DocumentResult companyId={companyId} document={issued} phone={issuedPhone} onUpdate={(d) => { setIssued(d); recent.reload(); }} />
+              <DocumentResult companyId={companyId} document={issued} phone={issuedPhone} canCancel={isAdmin} onUpdate={(d) => { setIssued(d); recent.reload(); }} />
               <Button variant="secondary" size="lg" className="h-14 text-[16px]" onClick={() => setIssued(null)}>
                 Emitir otra
               </Button>
@@ -217,6 +224,11 @@ export function EmitScreen() {
             </div>
           )}
 
+          {role === "owner" && (
+            <Link href="/emitir/activar" className="flex min-h-11 items-center text-[14px] font-semibold text-accent-text">
+              {real ? "Certificado y emisión real" : "Activar emisión real"}
+            </Link>
+          )}
           <div className="flex items-center justify-between gap-4 text-[14px] text-text-secondary lg:justify-start">
             <span>Abrir bria siempre en esta pantalla</span>
             <Switch label="Abrir bria siempre en esta pantalla" checked={start === "emitir"} onChange={(on) => setStart(on ? "emitir" : "inicio")} />
@@ -233,7 +245,7 @@ export function EmitScreen() {
       <ReviewModal body={review} total={total} phone={draft.phone} sending={sending} error={error} onIssue={issue} onClose={() => setReview(null)} />
       <Modal open={!!opened} onClose={() => setOpened(null)} title="Comprobante" size="sm">
         {opened && companyId && (
-          <DocumentResult companyId={companyId} document={opened} onUpdate={(d) => { setOpened(d); recent.reload(); }} />
+          <DocumentResult companyId={companyId} document={opened} canCancel={isAdmin} onUpdate={(d) => { setOpened(d); recent.reload(); }} />
         )}
       </Modal>
     </div>
