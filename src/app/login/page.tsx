@@ -8,11 +8,13 @@ import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useQueryParam } from "@/hooks/useQueryParam";
 import { AuthLayout } from "@/features/auth/AuthLayout";
 import { LoginForm } from "@/features/auth/LoginForm";
+import { CodeFlow } from "@/features/auth/CodeFlow";
+import { readPendingCode, type CodePurpose } from "@/features/auth/pendingCode";
 import { RegisterForm } from "@/features/auth/RegisterForm";
 import { homeRoute } from "@/features/auth/homeRoute";
 import { EntryCurtain, markEntry } from "@/components/brand/EntryCurtain";
 
-type Mode = "login" | "register";
+type Mode = "login" | "register" | "code";
 
 /** The first name for the greeting, if the API answers fast; the curtain never waits longer. */
 async function firstNameQuickly(): Promise<string | null> {
@@ -30,7 +32,9 @@ export default function LoginPage() {
   const reduced = useReducedMotion();
   // «Crear cuenta» on the public page (bria-landing) links here with ?modo=registro.
   const asked = useQueryParam("modo");
-  const [mode, setMode] = useState<Mode>(asked === "registro" ? "register" : "login");
+  const [pending, setPending] = useState(readPendingCode);
+  const [mode, setMode] = useState<Mode>(asked === "registro" ? "register" : pending ? "code" : "login");
+  const [wanted, setWanted] = useState<{ purpose: CodePurpose; email: string }>({ purpose: pending?.purpose ?? "login", email: "" });
   const [entering, setEntering] = useState<{ name: string | null; to: string } | null>(null);
 
   const enter = async () => {
@@ -45,9 +49,28 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div key={mode} className="animate-fade-in">
-        {mode === "login" ? (
-          <LoginForm onSignedIn={() => void enter()} onCreateAccount={() => setMode("register")} />
+      <div key={mode}>
+        {mode === "code" ? (
+          <CodeFlow
+            purpose={wanted.purpose}
+            email={wanted.email}
+            pending={pending}
+            onSignedIn={() => void enter()}
+            onBack={() => {
+              setPending(null);
+              setMode("login");
+            }}
+          />
+        ) : mode === "login" ? (
+          <LoginForm
+            onSignedIn={() => void enter()}
+            onCreateAccount={() => setMode("register")}
+            onCode={(purpose, email) => {
+              setPending(null);
+              setWanted({ purpose, email });
+              setMode("code");
+            }}
+          />
         ) : (
           <RegisterForm
             onRegistered={() => {

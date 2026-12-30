@@ -539,12 +539,9 @@
   place-items: center;
   background: rgb(var(--c-strong));
 }
-/* Sign-in: the ink panel on the left spreads over the whole screen. */
+/* Sign-in: the stage is already ink, so the curtain opens from the form without a seam. */
 .curtain-in { animation: curtain-grow 0.62s cubic-bezier(0.7, 0, 0.2, 1) both; }
-@keyframes curtain-grow { from { clip-path: inset(0 48% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@media (max-width: 1023px) {
-  @keyframes curtain-grow { from { clip-path: circle(0% at 50% 75%); } to { clip-path: circle(150% at 50% 75%); } }
-}
+@keyframes curtain-grow { from { clip-path: circle(0% at 50% 60%); } to { clip-path: circle(150% at 50% 60%); } }
 /* App: after a beat, the curtain closes into the logo and reveals the screen. */
 .curtain-out { animation: curtain-close 0.72s cubic-bezier(0.7, 0, 0.2, 1) 0.5s both; pointer-events: none; }
 @keyframes curtain-close {
@@ -699,6 +696,61 @@
 @keyframes orb-wave { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.65); } }
 @keyframes orb-look { 0%, 100% { transform: translate(-14%, -30%); } 50% { transform: translate(14%, -30%); } }
 @keyframes orb-talk { from { transform: translateY(4%); } to { transform: translateY(-14%); } }
+
+/* ── Sign-in stage (features/auth/AuthLayout.tsx) ─────────────────────────── */
+/* Glass: the breeze shows through, the text stays on dark ground. */
+.auth-card {
+  position: relative; padding: 24px 20px 12px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 28px;
+  background: rgb(var(--c-strong) / 0.8); backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 40px 90px -40px rgb(var(--c-primary) / 0.35);
+}
+@media (min-width: 640px) { .auth-card { padding: 32px 32px 18px; } }
+.auth-orb { display: block; width: max-content; margin-bottom: 18px; }
+.auth-orb .orb { --size: 56px; }
+.auth-orb .orb-body { transition: scale 0.18s var(--ease-out); }
+.auth-orb .orb-eyes { transform: translateX(calc(var(--look, 0) * var(--size) * 0.3)); }
+.auth-orb .orb-eye { transition: height 0.22s var(--ease-out), width 0.22s var(--ease-out); }
+/* A password is private: it closes its eyes. */
+.auth-orb[data-shy] .orb-eyes { transform: translateY(8%); }
+.auth-orb[data-shy] .orb-eye { width: calc(var(--size) * 0.17); height: calc(var(--size) * 0.05); animation: none; }
+
+.auth-step > * { animation: rise 0.55s var(--ease-out) backwards; }
+.auth-step > *:nth-child(2) { animation-delay: 60ms; }
+.auth-step > *:nth-child(3) { animation-delay: 120ms; }
+.auth-step > *:nth-child(n + 4) { animation-delay: 180ms; }
+.auth-step > .auth-shake, .auth-shake { animation: auth-shake 0.42s var(--ease-out); }
+@keyframes auth-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-9px); } 45% { transform: translateX(7px); } 70% { transform: translateX(-4px); } }
+
+.code-cell {
+  position: relative; display: grid; flex: 1; place-items: center; min-width: 0; height: 60px; border-radius: 16px;
+  border: 1.5px solid rgb(var(--c-border)); background: rgb(var(--c-surface));
+  font-family: var(--font-mono), ui-monospace, monospace; font-size: 27px; font-weight: 700; color: rgb(var(--c-on-primary));
+  animation: code-land 0.6s calc(0.75s + var(--i) * 55ms) var(--ease-spring) backwards; transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.code-cell[data-next] { border-color: rgb(var(--c-primary)); box-shadow: 0 0 0 4px rgb(var(--c-primary) / 0.2); }
+.code-cell[data-on] { border-color: transparent; background: rgb(var(--c-primary)); box-shadow: 0 10px 26px -10px rgb(var(--c-primary) / 0.7); }
+.code-cell[data-invalid] { border-color: rgb(var(--c-danger)); }
+/* While the API checks it, a wave runs along the numbers. */
+.code-cell[data-checking] { animation: code-wave 0.9s calc(var(--i) * 80ms) ease-in-out infinite; }
+.code-digit { animation: code-digit 0.32s var(--ease-spring); }
+@keyframes code-land { from { opacity: 0; transform: translateY(-34px) scale(0.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes code-digit { from { opacity: 0; transform: translateY(14px) scale(0.5); } to { opacity: 1; transform: none; } }
+@keyframes code-wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-9px); } }
+
+/* The letter is written, sealed with bria's dot and carried off by the breeze. It flies over bria. */
+.auth-step > .letter-flight { position: absolute; top: 14px; right: 28px; margin: 0; pointer-events: none; animation: letter-fly 1.75s cubic-bezier(0.6, 0, 0.8, 0.3) both; }
+.letter-sheet { animation: letter-sheet 0.55s var(--ease-out) both; }
+.letter-flap { transform-box: fill-box; transform-origin: top; animation: letter-flap 0.3s 0.45s ease-in both; }
+.letter-seal { transform-box: fill-box; transform-origin: center; animation: letter-seal 0.32s 0.72s var(--ease-spring) both; }
+.letter-trail { stroke-dasharray: 1; animation: letter-trail 0.6s 1s ease-out both; }
+@keyframes letter-sheet { from { transform: translateY(-34px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes letter-flap { from { transform: scaleY(-0.8); } to { transform: none; } }
+@keyframes letter-seal { from { transform: scale(0); } to { transform: none; } }
+@keyframes letter-trail { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 0.2; } }
+@keyframes letter-fly {
+  0% { opacity: 0; transform: translateY(18px) scale(0.8); } 12%, 55% { opacity: 1; transform: none; }
+  66% { opacity: 1; transform: translate(-16px, 12px) rotate(6deg); } 100% { opacity: 0; transform: translate(150px, -260px) rotate(-20deg) scale(0.5); visibility: hidden; }
+}
 
 /* Reduced motion: honours both the OS setting and the in-app preference. */
 @media (prefers-reduced-motion: reduce) {
