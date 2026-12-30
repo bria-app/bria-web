@@ -18,6 +18,7 @@ interface TopbarProps {
 /** Subpages with a fixed address get their own name; records (/inventory/<id>) are «Detalle». */
 const SUBPAGE_LABEL: Record<string, string> = {
   "/inventory/import": "Importar",
+  "/inventory/llego": "Llegó mercadería",
   "/purchases/new": "Nueva compra",
 };
 

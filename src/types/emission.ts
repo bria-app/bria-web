@@ -1,3 +1,5 @@
+import type { ProductOption } from "@/types/product-option";
+
 /** Electronic comprobantes sent to SUNAT (module «Emitir»). Money arrives as decimal strings. */
 export type EmissionDocumentType = "boleta" | "factura";
 /** Only «produccion» has tax value. */
@@ -9,6 +11,8 @@ export interface EmissionLine {
   quantity: string;
   unit_price: string;
   total: string;
+  /** The product of the inventory it is, if any. */
+  product_id: string | null;
 }
 
 export interface ElectronicDocument {
@@ -78,7 +82,7 @@ export interface Dictation {
   client_address: string;
   client_phone: string;
   /** `unit_price` is empty when it has to be typed, or picked from `choice`. */
-  lines: { description: string; quantity: string; unit_price: string; choice: PriceChoice | null }[];
+  lines: { description: string; quantity: string; unit_price: string; choice: PriceChoice | null; product: ProductOption | null; options: ProductOption[] }[];
   /** What the person must check or complete. */
   doubts: string[];
   /** It was not a sale but something for bria («llévame al inicio»). */
@@ -92,7 +96,7 @@ export interface CurrentSale {
   client_name: string;
   client_address: string;
   client_phone: string;
-  lines: { description: string; quantity: string; unit_price: string }[];
+  lines: { description: string; quantity: string; unit_price: string; product_id: string | null }[];
 }
 
 export interface IssueBody {
@@ -105,7 +109,7 @@ export interface IssueBody {
   client_doc_number: string;
   client_name: string;
   client_address: string;
-  lines: { description: string; quantity: string; unit_price: string }[];
+  lines: { description: string; quantity: string; unit_price: string; product_id: string | null }[];
 }
 
 /** SUNAT catalog 09: the operation was called off, or everything was returned. */

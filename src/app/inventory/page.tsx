@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Boxes, FileSpreadsheet, Plus, SlidersHorizontal } from "lucide-react";
+import { Boxes, FileSpreadsheet, PackagePlus, Plus, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { DataState } from "@/components/ui/DataState";
@@ -133,6 +133,9 @@ export default function InventoryPage() {
         description="Tus productos, cuánto te queda de cada uno y a cuánto los vendes."
         action={
           <>
+            <Link href="/inventory/llego" className="btn btn-secondary h-11 gap-2 px-4 text-sm">
+              <PackagePlus aria-hidden className="h-4 w-4" /> Llegó mercadería
+            </Link>
             <Link href="/inventory/import" className="btn btn-secondary h-11 gap-2 px-4 text-sm">
               <FileSpreadsheet aria-hidden className="h-4 w-4" /> Importar
             </Link>

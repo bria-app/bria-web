@@ -4,6 +4,8 @@ import type {
   AdjustmentMode,
   AdjustmentReason,
   AdjustmentResult,
+  ArrivalLineBody,
+  Arrived,
   InventoryOverview,
   InventoryValuation,
   ProductImportResult,
@@ -37,6 +39,9 @@ export const stockApi = {
   /** Value by category and by brand; cost figures are null for role seller. */
   valuation: (companyId: string) =>
     apiClient.get<InventoryValuation>(`${base(companyId)}/inventory/valuation`),
+  /** Repeating a `request_id` adds nothing more. */
+  receive: (companyId: string, body: { request_id: string; lines: ArrivalLineBody[] }) =>
+    apiClient.post<Arrived[]>(`${base(companyId)}/inventory/arrivals`, body),
   adjust: (
     companyId: string,
     body: { product_id: string; mode: AdjustmentMode; quantity: number; reason: AdjustmentReason; note?: string },

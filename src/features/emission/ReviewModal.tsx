@@ -78,6 +78,7 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
               <li key={i} className="flex justify-between gap-3">
                 <span className="min-w-0 break-words">
                   {l.quantity} × {l.description}
+                  {l.product_id && <span className="block text-[13px] text-text-muted">{body.environment === "produccion" ? "Sale de tu inventario" : "En modo prueba no sale de tu inventario"}</span>}
                 </span>
                 <span className="shrink-0 font-mono">{soles(Number(l.quantity) * Number(l.unit_price))}</span>
               </li>
