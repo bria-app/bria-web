@@ -1,15 +1,11 @@
 import "./globals.css";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { AppShell } from "@/components/layout/AppShell";
 
-const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-  weight: ["600", "700", "800"],
-});
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap", weight: ["400", "500"] });
+// Kept in the project (latin only): fetching them from Google while building made a deploy fail.
+const sans = localFont({ src: "./fonts/geist.woff2", variable: "--font-sans", display: "swap", weight: "100 900" });
+const display = localFont({ src: "./fonts/bricolage-grotesque.woff2", variable: "--font-display", display: "swap", weight: "200 800" });
+const mono = localFont({ src: "./fonts/geist-mono.woff2", variable: "--font-mono", display: "swap", weight: "100 900" });
 
 const fontVars = `${sans.variable} ${display.variable} ${mono.variable}`;
 
