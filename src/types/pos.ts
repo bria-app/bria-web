@@ -99,7 +99,10 @@ export interface SalesOrder {
   units: number;
   /** Null when the caller may not see costs (role seller). */
   cost_total: Numeric | null;
+  /** Also null when no unit sold has its cost written: see units_without_cost. */
   gross_margin: Numeric | null;
+  /** Left out of the margin. */
+  units_without_cost?: number;
   status: OrderStatus;
   notes: string;
   sold_at: string;
@@ -161,7 +164,10 @@ export interface SalesSummary {
   units: number;
   /** Null when the caller may not see costs (role seller). */
   cost_total: Numeric | null;
+  /** Also null when no unit sold has its cost written: see units_without_cost. */
   gross_margin: Numeric | null;
+  /** Left out of the margin. */
+  units_without_cost?: number;
   margin_pct: Numeric | null;
   voided_orders: number;
   by_payment_method: { payment_method: PaymentMethod; orders: number; total: Numeric }[];

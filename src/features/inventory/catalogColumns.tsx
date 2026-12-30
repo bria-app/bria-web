@@ -126,6 +126,7 @@ export const BUILTIN_COLUMNS: CatalogColumn[] = [
     sort: (r) => marginPct(n(r.unit_price), maybeNumber(r.unit_cost)) ?? -Infinity,
     cell: (r) => {
       const m = marginPct(n(r.unit_price), maybeNumber(r.unit_cost));
+      if (m == null && r.unit_cost != null && n(r.unit_cost) === 0) return <span className="text-[12.5px] text-text-muted">Falta el costo</span>;
       return m == null ? dash : <span className={cn(mono, m < 0 && "text-danger")}>{percent(m / 100)}</span>;
     },
   },

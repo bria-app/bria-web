@@ -1,3 +1,4 @@
+import { IGV_RATE } from "@/lib/money";
 import type { BadgeTone } from "@/components/ui/Badge";
 import type { StockStatus } from "@/types/inventory";
 
@@ -50,9 +51,11 @@ export function unitLabel(uom: string): string {
   return PLAIN_UNITS.has(uom.trim().toLowerCase()) ? "u" : uom;
 }
 
-/** Margin over the price, in %. Null without a price or when the cost is hidden (sellers get null). */
+/** Profit over the price without IGV, in % (costs are kept without IGV). Null without a price, when
+ * nobody wrote the cost (0) or when the API hides it from this role. */
 export function marginPct(price: number, cost: number | null | undefined): number | null {
-  return price > 0 && cost != null && Number.isFinite(cost) ? ((price - cost) / price) * 100 : null;
+  const net = price / (1 + IGV_RATE);
+  return net > 0 && cost != null && Number.isFinite(cost) && cost > 0 ? ((net - cost) / net) * 100 : null;
 }
 
 /** An API amount as a number, or null when the API hides or lacks it. */

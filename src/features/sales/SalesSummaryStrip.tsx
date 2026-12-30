@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
 import { formatNumber, soles, units } from "@/lib/format";
+import { missingCostNote } from "@/lib/missingCost";
 import { PAYMENT_LABEL, type SalesSummary } from "@/types/pos";
 import { AnimatedFigure } from "@/components/ui/AnimatedFigure";
 
@@ -14,8 +15,8 @@ interface SalesSummaryStripProps {
 /** Totals for the filtered period (GET /sales-orders/summary), plus how customers paid. */
 export function SalesSummaryStrip({ summary: s, loading, showMargin }: SalesSummaryStripProps) {
   const payments = (s?.by_payment_method ?? []).filter((p) => p.orders > 0);
-  // A null margin means the API hid costs from this role: drop the tile instead of showing S/ 0.00.
-  const margin = showMargin && s?.gross_margin !== null;
+  // A null cost means the API hid costs from this role: drop the tile instead of showing S/ 0.00.
+  const margin = showMargin && s?.cost_total !== null;
 
   return (
     <div data-sw-side="" className={cn("flex flex-col gap-3 transition-opacity", loading && "opacity-60")} aria-busy={loading || undefined}>
@@ -32,7 +33,11 @@ export function SalesSummaryStrip({ summary: s, loading, showMargin }: SalesSumm
           <Stat
             label="Ganaste"
             value={s?.gross_margin != null ? soles(s.gross_margin) : "—"}
-            note={s?.margin_pct != null ? `Margen ${formatNumber(s.margin_pct, 1)} % sin IGV` : undefined}
+            note={
+              [s?.margin_pct != null && `Margen ${formatNumber(s.margin_pct, 1)} % sin IGV`, missingCostNote(s?.gross_margin, s?.units_without_cost)]
+                .filter(Boolean)
+                .join(" · ") || undefined
+            }
           />
         )}
       </div>

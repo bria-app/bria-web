@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { soles, units } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -43,8 +44,15 @@ export function TicketPanel({ till }: { till: Till }) {
           ))}
         </div>
         <ClientSection doc={till.doc} client={till.client} onClient={till.setClient} onDoc={till.setDoc} total={totals.total} />
-        {till.doc === "nota_venta" && (
+        {till.doc === "nota_venta" ? (
           <p className="text-[12.5px] text-text-muted">La nota de venta es para tu control: no es comprobante de pago.</p>
+        ) : (
+          <p className="text-[12.5px] text-text-muted">
+            Aquí queda como control interno, no llega a SUNAT.{" "}
+            <Link href="/emitir" className="font-semibold text-accent-text hover:underline">
+              Hacer una {DOCUMENT_LABEL[till.doc].toLowerCase()} en Emitir
+            </Link>
+          </p>
         )}
       </div>
 
