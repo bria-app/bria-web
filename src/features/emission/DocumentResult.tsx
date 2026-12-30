@@ -30,7 +30,12 @@ function download(file: File) {
 /** A phone hands the PDF itself to WhatsApp through its share menu; a laptop cannot. */
 const sharesFiles = (file: File) => window.matchMedia("(pointer: coarse)").matches && !!navigator.canShare?.({ files: [file] });
 
-const chatUrl = (phone: string, text: string) => `https://wa.me/${phone && `51${phone}`}?text=${encodeURIComponent(text)}`;
+/** Straight to the customer's chat: the app on a phone, WhatsApp Web on a laptop. */
+function chatUrl(phone: string, text: string) {
+  const message = encodeURIComponent(text);
+  if (phone && !window.matchMedia("(pointer: coarse)").matches) return `https://web.whatsapp.com/send?phone=51${phone}&text=${message}`;
+  return `https://wa.me/${phone && `51${phone}`}?text=${message}`;
+}
 
 interface DocumentResultProps {
   companyId: string;
@@ -52,7 +57,10 @@ export function DocumentResult({ companyId, document: d, phone: given = "", onUp
   const [downloaded, setDownloaded] = useState(false);
   const { icon: Icon, tone, title } = VIEW[d.status];
   const label = docLabel(d);
-  const text = `Hola, te envío tu ${label.toLowerCase()} ${d.number} por ${soles(d.total)}. ${d.corrects_number ? `Anula la ${d.document_type} ${d.corrects_number}.` : "¡Gracias por tu compra!"}`;
+  const which = `${label.toLowerCase()} electrónica ${d.number} por ${soles(d.total)}`;
+  const text = d.corrects_number
+    ? `Hola, te enviamos tu ${which}. Anula la ${d.document_type} ${d.corrects_number}.`
+    : `Hola, ¡gracias por tu compra! Te enviamos tu comprobante electrónico: ${which}.`;
   const file = pdf.data && new File([pdf.data], `${label} ${d.number}.pdf`, { type: "application/pdf" });
   const link = sharedPdfUrl(d);
   const viaMenu = !!file && sharesFiles(file);
