@@ -51,6 +51,38 @@ export async function register(payload: RegisterPayload): Promise<void> {
   setTokens(tokens.access_token, tokens.refresh_token);
 }
 
+/** Whether this bria can send codes by email. Any doubt means no: the password always works. */
+export async function emailCodesAvailable(): Promise<boolean> {
+  try {
+    return (await apiClient.get<{ email_codes?: boolean }>("/auth/options")).email_codes === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function requestCode(email: string, purpose: "login" | "password"): Promise<void> {
+  await apiClient.post("/auth/codes", { email, purpose }, { anonymous: true });
+}
+
+export async function loginWithCode(email: string, code: string): Promise<void> {
+  const tokens = await apiClient.post<TokenDTO>("/auth/codes/login", { email, code }, { anonymous: true });
+  setTokens(tokens.access_token, tokens.refresh_token);
+}
+
+/** Returns the short pass that lets them choose a new password. */
+export async function checkPasswordCode(email: string, code: string): Promise<string> {
+  return (await apiClient.post<{ reset_token: string }>("/auth/codes/password", { email, code }, { anonymous: true })).reset_token;
+}
+
+export async function resetPassword(resetToken: string, newPassword: string): Promise<void> {
+  const tokens = await apiClient.post<TokenDTO>(
+    "/auth/reset-password",
+    { reset_token: resetToken, new_password: newPassword },
+    { anonymous: true },
+  );
+  setTokens(tokens.access_token, tokens.refresh_token);
+}
+
 export function logout(): void {
   clearTokens();
 }
