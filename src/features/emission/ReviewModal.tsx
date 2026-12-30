@@ -33,7 +33,7 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
       size="sm"
       footer={
         <div className="flex w-full flex-col gap-3">
-          <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 text-[16px] font-semibold">
+          <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-surface px-4 text-[16px] font-semibold has-[:not(:checked)]:border-primary has-[:not(:checked)]:ring-4 has-[:not(:checked)]:ring-primary/20">
             <input
               type="checkbox"
               checked={ready}
@@ -41,7 +41,7 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
               onChange={(e) => setChecked(e.target.checked ? body : null)}
               className="h-6 w-6 shrink-0 accent-primary"
             />
-            Está correcto
+            {ready ? "Está correcto" : "Marca aquí si está correcto"}
           </label>
           <Button size="lg" disabled={!ready} loading={sending} onClick={onIssue} className="h-14 w-full text-[16px]">
             {sending ? "Enviando a SUNAT…" : `Emitir ${label.toLowerCase()}`}

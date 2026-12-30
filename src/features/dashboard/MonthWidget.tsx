@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CountUp } from "@/components/ui/CountUp";
 import { cn } from "@/lib/utils";
 import { formatNumber, plural, soles, units } from "@/lib/format";
+import { missingCostNote } from "@/lib/missingCost";
 import type { ErpSummary } from "@/types/forecasting";
 import { WidgetCard } from "./WidgetCard";
 
@@ -37,7 +38,7 @@ export function MonthWidget({ s }: { s: ErpSummary }) {
         <Stat
           label="Margen bruto"
           value={s.margin_pct_30d != null ? `${formatNumber(s.margin_pct_30d, 1)} %` : "—"}
-          hint={s.revenue_30d > 0 ? `${soles(s.gross_margin_30d)} sobre el costo` : "Sin ventas"}
+          hint={missingCostNote(s.gross_margin_30d, s.units_without_cost_30d) ?? (s.revenue_30d > 0 ? `${soles(s.gross_margin_30d ?? 0)} sin IGV` : "Sin ventas")}
         />
         <Stat
           label="Compraste este mes"

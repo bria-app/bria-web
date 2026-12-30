@@ -9,6 +9,7 @@ import { dateLabel } from "@/features/forecasting/labels";
 import { useApi } from "@/hooks/useApi";
 import { dashboardApi } from "@/services/api/forecasting";
 import { formatNumber, plural, soles } from "@/lib/format";
+import { missingCostNote } from "@/lib/missingCost";
 import { NumberTile } from "./NumberTile";
 
 const DAYS = 14;
@@ -55,8 +56,12 @@ export function SalesSnapshot({ companyId }: { companyId: string }) {
             />
             <NumberTile
               label="Margen bruto en 30 días"
-              value={soles(s.gross_margin_30d)}
-              note={s.margin_pct_30d == null ? "Sin ventas en 30 días" : `${formatNumber(s.margin_pct_30d, 1)} % de lo vendido`}
+              value={s.gross_margin_30d == null ? "—" : soles(s.gross_margin_30d)}
+              note={
+                [s.margin_pct_30d != null && `${formatNumber(s.margin_pct_30d, 1)} % sin IGV`, missingCostNote(s.gross_margin_30d, s.units_without_cost_30d)]
+                  .filter(Boolean)
+                  .join(" · ") || "Sin ventas en 30 días"
+              }
             />
             <NumberTile
               label="Venta promedio"

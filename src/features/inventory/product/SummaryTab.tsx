@@ -52,7 +52,7 @@ export function SummaryTab({ companyId, product, timeline, status }: SummaryTabP
           value={`${formatNumber(s.units_sold_30d)} ${u}`}
           note={`${formatNumber(s.units_sold_90d)} en 90 días · ${formatNumber(s.units_sold_365d)} en el año`}
         />
-        <KpiTile label="Precio" value={soles(price)} note={!(price > 0) ? "Sin precio de venta" : margin == null ? undefined : `Margen ${percent(margin / 100)} sobre tu costo promedio`} />
+        <KpiTile label="Precio" value={soles(price)} note={!(price > 0) ? "Sin precio de venta" : margin == null ? (product.unit_cost == null ? undefined : "Falta el costo para saber cuánto ganas") : `Margen ${percent(margin / 100)} sobre tu costo promedio`} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

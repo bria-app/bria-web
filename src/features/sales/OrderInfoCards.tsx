@@ -1,11 +1,14 @@
 import { Card } from "@/components/ui/Card";
 import { percent, soles } from "@/lib/format";
+import { missingCostNote } from "@/lib/missingCost";
 import { PAYMENT_LABEL, type SalesOrder } from "@/types/pos";
 import { CLIENT_DOC_LABEL } from "@/features/pos/client";
 
 /** Client, payment and comprobante facts; cost and margin only for roles that may see them. */
 export function OrderInfoCards({ order: o, showCost }: { order: SalesOrder; showCost: boolean }) {
-  const net = Number(o.subtotal);
+  // Against the units with a known cost, as the API measures it.
+  const net = o.units_without_cost ? Number(o.gross_margin) + Number(o.cost_total) : Number(o.subtotal);
+  const missing = missingCostNote(o.gross_margin, o.units_without_cost);
   return (
     <div className="flex flex-col gap-4">
       <Info title="Cliente">
@@ -29,7 +32,7 @@ export function OrderInfoCards({ order: o, showCost }: { order: SalesOrder; show
         {o.invoice_id ? (
           <>
             <Row label="Estado" value={o.invoice_status === "anulada" ? "Anulado" : "Emitido"} />
-            <p className="text-[12.5px] text-text-muted">bria registra el comprobante pero no lo envía a SUNAT.</p>
+            <p className="text-[12.5px] text-text-muted">Es un registro interno: no se envió a SUNAT. Las boletas y facturas válidas se hacen en Emitir.</p>
           </>
         ) : (
           <p className="text-[13px] text-text-secondary">Nota de venta: documento interno, no es comprobante de pago.</p>
@@ -48,6 +51,7 @@ export function OrderInfoCards({ order: o, showCost }: { order: SalesOrder; show
           <Row label="Costo de lo vendido" value={soles(o.cost_total)} mono />
           <Row label="Ganancia (sin IGV)" value={o.gross_margin == null ? "—" : soles(o.gross_margin)} mono />
           {net > 0 && o.gross_margin != null && <Row label="Margen" value={percent(Number(o.gross_margin) / net, 1)} mono />}
+          {missing && <p className="text-[12.5px] text-text-muted">{missing}.</p>}
         </Info>
       )}
     </div>

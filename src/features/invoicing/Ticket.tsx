@@ -7,8 +7,9 @@ import { PAYMENT_LABEL, type SalesOrder } from "@/types/pos";
 const money = (v: number | string | null | undefined) => formatNumber(v, 2);
 
 const DOC_TITLE: Record<SalesOrder["document_type"], string> = {
-  boleta: "BOLETA DE VENTA ELECTRÓNICA",
-  factura: "FACTURA ELECTRÓNICA",
+  // Not «electrónica»: the till never sends anything to SUNAT. The valid ones come out of «Emitir».
+  boleta: "BOLETA · CONTROL INTERNO",
+  factura: "FACTURA · CONTROL INTERNO",
   nota_venta: "NOTA DE VENTA",
 };
 
@@ -79,9 +80,7 @@ export function Ticket({ order, company }: { order: SalesOrder; company: Company
       )}
       <Divider />
       <p className="text-center text-[10.5px]">
-        {order.document_type === "nota_venta"
-          ? "Documento interno, no es comprobante de pago."
-          : "Representación impresa. bria no envía comprobantes a SUNAT."}
+        Documento interno, no es comprobante de pago.{order.document_type !== "nota_venta" && " No se envió a SUNAT."}
       </p>
     </div>
   );

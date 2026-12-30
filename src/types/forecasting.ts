@@ -305,7 +305,9 @@ export interface ErpSummary {
   lost_sales_30d_units: number;
   top_products: { product_id: string; sku: string; name: string; revenue: number; units: number }[];
   bottom_products: { product_id: string; sku: string; name: string; revenue: number; units: number; on_hand: number }[];
-  gross_margin_30d: number;
+  /** Without IGV; null when no unit sold has its cost written. */
+  gross_margin_30d: number | null;
+  units_without_cost_30d?: number;
   margin_pct_30d: number | null;
   sales_by_day: { date: string; revenue: number; units: number; tickets: number }[];
   has_forecast: boolean;
