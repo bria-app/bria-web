@@ -10,6 +10,7 @@ import { hasUnsaved } from "@/hooks/useUnsaved";
 import { assistantApi } from "@/services/api/assistant";
 import { emissionApi } from "@/services/api/emission";
 import { sendSale } from "@/features/emission/dictatedSale";
+import { sendArrivals } from "@/features/inventory/arrival/arrivals";
 import type { Answer, Ask, AskedQuestion } from "@/types/assistant";
 import { AssistantDialog } from "./AssistantDialog";
 import { allowSpeech, hush, speak } from "./speak";
@@ -18,7 +19,7 @@ export type Message = { id: number; from: "me"; text: string } | { id: number; f
 
 const ROLES = ["owner", "admin", "analyst"];
 /** Answers that are just «vamos»; the others stay on screen over the new page. */
-const ONLY_GOES = ["open", "issue"];
+const ONLY_GOES = ["open", "issue", "receive"];
 /** Held this long, Space works like a walkie-talkie: letting go sends the question. */
 const HOLD_MS = 600;
 const WRITES = "input, textarea, select, [contenteditable='true']";
@@ -62,15 +63,16 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     if (!go || !opened.current) return answer;
     const writes = answer.dictate && isAdmin && !!companyId && !("ready" in asked);
     if (writes) sendSale(emissionApi.dictate(companyId, asked, null));
+    if (answer.arrivals.length) sendArrivals(answer.arrivals);
     const onlyGoes = ONLY_GOES.includes(String(answer.question.topic));
     if (here.current === go.href) {
-      if (writes) {
+      if (writes || answer.arrivals.length) {
         opened.current = false;
         setOpen(false);
         return answer;
       }
       if (!onlyGoes) return answer;
-      return { ...answer, answer: `Ya estás en ${go.label}.${go.href === "/emitir" ? " Cierra este chat y toca «Dictar la venta»." : ""}` };
+      return { ...answer, answer: `Ya estás en ${go.label}.${go.href === "/emitir" ? " Cierra este chat y toca «Dictar la venta»." : answer.question.topic === "receive" ? " Dime qué llegó y cuántos." : ""}` };
     }
     if (hasUnsaved()) {
       const warning = `Tienes algo sin terminar en esta pantalla. Si vas a ${go.label}, se borra.`;

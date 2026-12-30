@@ -1,6 +1,7 @@
 /** The comprobante being written: plain text fields, checked with the same rules as the API. */
 import { round2 } from "@/lib/money";
 import { clientDocType, clientProblem, EMPTY_CLIENT, type ClientData } from "@/features/pos/client";
+import type { ProductOption } from "@/types/product-option";
 import type { CurrentSale, Dictation, ElectronicDocument, EmissionDocumentType, EmissionEnvironment, IssueBody, PriceChoice, PricePart } from "@/types/emission";
 
 export interface DraftLine {
@@ -10,6 +11,17 @@ export interface DraftLine {
   price: string;
   /** A dictated price still waiting for «cada uno» or «por todos». */
   choice?: PriceChoice | null;
+  /** The product of the inventory it is. Without one, nothing in the inventory moves. */
+  product?: LineProduct | null;
+  /** What a dictated line can be, to pick with one tap. */
+  options?: ProductOption[];
+}
+
+export interface LineProduct {
+  id: string;
+  name: string;
+  /** Unknown when it comes from an earlier sale. */
+  stock: number | null;
 }
 
 export const isMobile = (phone: string) => /^9\d{8}$/.test(phone);
@@ -32,7 +44,7 @@ export const emptyDraft = (doc: EmissionDocumentType = "boleta"): Draft => ({ do
 export function dictatedDraft(d: Dictation, documents: ElectronicDocument[]): Draft {
   const spoken = { docNumber: d.client_doc_number, name: d.client_name, address: d.client_address };
   const known = spoken.docNumber && !spoken.name ? knownClient(documents, spoken.docNumber) : null;
-  const lines = d.lines.map((l) => ({ key: nextKey++, description: l.description, quantity: l.quantity, price: l.unit_price, choice: l.choice }));
+  const lines = d.lines.map((l) => ({ key: nextKey++, description: l.description, quantity: l.quantity, price: l.unit_price, choice: l.choice, product: l.product, options: l.options }));
   return { doc: d.document_type, lines: lines.length ? lines : [emptyLine()], client: known ?? spoken, phone: d.client_phone };
 }
 
@@ -42,7 +54,7 @@ export const partsTotal = (parts: PricePart[]) => round2(parts.reduce((sum, p) =
 export function answerPrices(lines: DraftLine[], keys: number[], reading: Reading): DraftLine[] {
   return lines.flatMap((l) =>
     l.choice && keys.includes(l.key)
-      ? l.choice[reading].map((part) => ({ key: nextKey++, description: l.description, quantity: part.quantity, price: part.unit_price }))
+      ? l.choice[reading].map((part) => ({ ...l, choice: null, key: nextKey++, quantity: part.quantity, price: part.unit_price }))
       : [l],
   );
 }
@@ -57,8 +69,15 @@ export function currentSale(d: Draft): CurrentSale | null {
     client_name: d.client.name,
     client_address: d.client.address,
     client_phone: d.phone,
-    lines: lines.map((l) => ({ description: l.description, quantity: l.quantity, unit_price: l.price })),
+    lines: lines.map((l) => ({ description: l.description, quantity: l.quantity, unit_price: l.price, product_id: l.product?.id ?? null })),
   };
+}
+
+/** From the picker. The same product again is one more of it. */
+export function addProduct(lines: DraftLine[], p: ProductOption): DraftLine[] {
+  const same = lines.find((l) => l.product?.id === p.id && !l.choice);
+  if (same) return lines.map((l) => (l === same ? { ...l, quantity: String((Number(l.quantity) || 0) + 1) } : l));
+  return [...lines.filter((l) => !isBlank(l)), { ...emptyLine(), description: p.name, price: p.price, product: p }];
 }
 
 /** What may be typed in a number field: digits and one decimal point (a comma counts as one). */
@@ -80,6 +99,7 @@ export function draftProblem(d: Draft): string | null {
     const name = `«${l.description.trim()}»`;
     if (l.choice) return `Elige si el precio de «${l.description.trim()}» es de cada uno o por todos.`;
     if (!(Number(l.quantity) > 0)) return `Falta la cantidad de ${name}.`;
+    if (l.product && !Number.isInteger(Number(l.quantity))) return `${name} es de tu inventario: escribe una cantidad entera.`;
     if (!(lineTotal(l) > 0)) return `Falta el precio de ${name}.`;
   }
   if (d.phone && !isMobile(d.phone)) return "El celular debe tener 9 dígitos y empezar con 9. Corrígelo o bórralo.";
@@ -97,7 +117,7 @@ export function toBody(d: Draft, requestId: string, environment: EmissionEnviron
     client_address: d.doc === "factura" ? d.client.address.trim() : "",
     lines: d.lines
       .filter((l) => !isBlank(l))
-      .map((l) => ({ description: l.description.trim(), quantity: String(Number(l.quantity)), unit_price: Number(l.price).toFixed(2) })),
+      .map((l) => ({ description: l.description.trim(), quantity: String(Number(l.quantity)), unit_price: Number(l.price).toFixed(2), product_id: l.product?.id ?? null })),
   };
 }
 
@@ -113,6 +133,7 @@ export function newRequestId(): string {
 export interface Frequent {
   description: string;
   price: string;
+  productId: string | null;
 }
 
 /** What she sold lately, most repeated first, with its latest price. Nothing to register beforehand. */
@@ -122,7 +143,7 @@ export function frequentItems(documents: ElectronicDocument[], max = 6): Frequen
     const key = line.description.toLowerCase();
     const item = seen.get(key);
     if (item) item.times++;
-    else seen.set(key, { description: line.description, price: Number(line.unit_price).toFixed(2), times: 1 });
+    else seen.set(key, { description: line.description, price: Number(line.unit_price).toFixed(2), productId: line.product_id, times: 1 });
   }
   return [...seen.values()].sort((a, b) => b.times - a.times).slice(0, max);
 }

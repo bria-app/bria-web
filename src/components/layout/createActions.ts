@@ -1,4 +1,4 @@
-import { FileSpreadsheet, FileText, Package, ScanBarcode, ShoppingCart, Truck, type LucideIcon } from "lucide-react";
+import { FileSpreadsheet, FileText, Package, PackagePlus, ScanBarcode, ShoppingCart, Truck, type LucideIcon } from "lucide-react";
 
 export interface CreateAction {
   label: string;
@@ -14,8 +14,9 @@ export interface CreateAction {
 /** Everything «Crear» can start. Each entry opens a screen or form that saves to the API. */
 export const OWNER_CREATE: CreateAction[] = [
   { label: "Venta", command: "Nueva venta", hint: "Abre la caja", href: "/sales/new", icon: ScanBarcode, key: "v" },
-  { label: "Boleta o factura", command: "Emitir boleta o factura", hint: "Sin usar el inventario", href: "/emitir", icon: FileText, key: "b" },
-  { label: "Compra", command: "Registrar compra", hint: "Registra mercadería que llegó", href: "/purchases/new", icon: ShoppingCart, key: "c" },
+  { label: "Boleta o factura", command: "Emitir boleta o factura", hint: "Dicta la venta o escríbela", href: "/emitir", icon: FileText, key: "b" },
+  { label: "Llegó mercadería", command: "Llegó mercadería", hint: "Súmala a tu inventario", href: "/inventory/llego", icon: PackagePlus, key: "m" },
+  { label: "Compra", command: "Registrar compra", hint: "Con la factura del proveedor", href: "/purchases/new", icon: ShoppingCart, key: "c" },
   { label: "Producto", command: "Crear producto", hint: "Nombre, precio e inventario", href: "/products?nuevo=1", icon: Package, key: "p" },
   { label: "Proveedor", command: "Agregar proveedor", hint: "RUC, contacto y productos", href: "/suppliers?nuevo=1", icon: Truck, key: "r" },
   { label: "Importar Excel", command: "Importar Excel", hint: "Tal como lo llevas", href: "/inventory/import", icon: FileSpreadsheet, key: "i" },

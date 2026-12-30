@@ -217,7 +217,7 @@ export function EmitScreen() {
                 <DocumentTypePicker value={draft.doc} onChange={(doc) => change({ doc, client: EMPTY_CLIENT })} />
                 <section className="flex flex-col gap-3">
                   <h2 className={H2}>¿Qué vendiste?</h2>
-                  <LinesEditor lines={draft.lines} frequent={frequent} onChange={(lines) => change({ lines })} />
+                  <LinesEditor companyId={companyId} lines={draft.lines} frequent={frequent} onChange={(lines) => change({ lines })} />
                 </section>
               </div>
 

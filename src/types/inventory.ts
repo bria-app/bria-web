@@ -219,3 +219,16 @@ export interface ProductTimeline {
   /** Units sold Monday..Sunday over the same 25 weeks. */
   weekday_units: number[];
 }
+
+/** One product that came: one the shop has, or the name and price of a new one. */
+export type ArrivalLineBody =
+  | { product_id: string; quantity: number }
+  | { name: string; unit_price: string; barcode: string | null; quantity: number };
+
+/** What was added and how many there are now. */
+export interface Arrived {
+  product_id: string;
+  name: string;
+  added: number;
+  stock: number;
+}

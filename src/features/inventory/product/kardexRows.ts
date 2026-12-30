@@ -21,6 +21,7 @@ const ADJUSTMENT_ORIGIN: Record<string, string> = {
   initial: "Inventario inicial del producto",
   sale_void: "Venta anulada: las unidades volvieron",
   adjustment: "Ajuste manual",
+  arrival: "Mercadería que llegó",
 };
 
 /** Turns a Product 360 event into one line of «Entradas y salidas». */

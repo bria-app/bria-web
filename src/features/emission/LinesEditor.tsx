@@ -1,27 +1,31 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Package, Plus, ScanBarcode, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { ProductPicker, stockLabel } from "@/features/products/ProductPicker";
 import { soles } from "@/lib/format";
-import { cleanDecimal, emptyLine, isBlank, lineTotal, type DraftLine, type Frequent } from "./draft";
+import { addProduct, cleanDecimal, emptyLine, isBlank, lineTotal, type DraftLine, type Frequent } from "./draft";
 
 interface LinesEditorProps {
+  companyId: string | null;
   lines: DraftLine[];
   frequent: Frequent[];
   onChange: (lines: DraftLine[]) => void;
 }
 
 /**
- * What was sold, in free text: nothing here comes from the inventory or changes it. A card per
- * product on a phone; one row per product where there is room.
+ * What was sold. Free text unless she says it is a product of her inventory: then it brings its price
+ * and, once issued for real, its units go out. A card per product on a phone; one row where there is room.
  */
-export function LinesEditor({ lines, frequent, onChange }: LinesEditorProps) {
+export function LinesEditor({ companyId, lines, frequent, onChange }: LinesEditorProps) {
   // Typing a price or a quantity settles that line by hand: its pending question goes away.
   const set = (key: number, patch: Partial<DraftLine>) =>
     onChange(lines.map((l) => (l.key === key ? { ...l, ...patch, choice: "description" in patch ? l.choice : null } : l)));
+  const [picking, setPicking] = useState(false);
   const add = (item: Frequent) =>
-    onChange([...lines.filter((l) => !isBlank(l)), { ...emptyLine(), description: item.description, price: item.price }]);
+    onChange([...lines.filter((l) => !isBlank(l)), { ...emptyLine(), description: item.description, price: item.price, product: item.productId ? { id: item.productId, name: item.description, stock: null } : null }]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -72,6 +76,33 @@ export function LinesEditor({ lines, frequent, onChange }: LinesEditorProps) {
             >
               <Trash2 aria-hidden className="h-[18px] w-[18px]" />
             </button>
+            {line.product && (
+              <p className="col-span-full flex min-h-11 items-center gap-2 rounded-xl bg-surface-muted pl-3.5 text-[14px] text-text-secondary">
+                <Package aria-hidden className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 flex-1 break-words py-1.5">
+                  De tu inventario: <strong className="text-text-primary">{line.product.name}</strong>
+                  {line.product.stock !== null && ` · ${stockLabel(line.product.stock)}`}
+                </span>
+                <button type="button" aria-label={`${line.product.name} no es de mi inventario`} title="No usar mi inventario" onClick={() => onChange(lines.map((l) => (l.key === line.key ? { ...l, product: null } : l)))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:text-danger">
+                  <X aria-hidden className="h-4 w-4" />
+                </button>
+              </p>
+            )}
+            {!line.product && !!line.options?.length && (
+              <div className="col-span-full flex flex-col gap-2 rounded-xl bg-surface-muted p-3.5">
+                <p className="text-[14px] font-semibold">¿Es uno de estos de tu inventario?</p>
+                <div className="flex flex-wrap gap-2">
+                  {line.options.map((o) => (
+                    <button key={o.id} type="button" onClick={() => onChange(lines.map((l) => (l.key === line.key ? { ...l, product: o, options: [], price: l.price || (l.choice ? "" : o.price) } : l)))} className="min-h-11 rounded-xl border border-border bg-surface px-3.5 py-2 text-left text-[14px]">
+                      <span className="font-semibold">{o.name}</span> <span className="text-text-secondary">{stockLabel(o.stock)}</span>
+                    </button>
+                  ))}
+                  <button type="button" onClick={() => onChange(lines.map((l) => (l.key === line.key ? { ...l, options: [] } : l)))} className="min-h-11 px-3 text-[14px] font-semibold text-accent-text">
+                    Ninguno
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -79,6 +110,9 @@ export function LinesEditor({ lines, frequent, onChange }: LinesEditorProps) {
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" disabled={lines.length >= 50} onClick={() => onChange([...lines, emptyLine()])} className="w-full sm:w-auto">
           <Plus aria-hidden className="h-4 w-4" /> Agregar otro
+        </Button>
+        <Button variant="secondary" disabled={lines.length >= 50 || !companyId} onClick={() => setPicking(true)} className="w-full sm:w-auto">
+          <ScanBarcode aria-hidden className="h-4 w-4" /> Es un producto que ya tengo
         </Button>
         {frequent.map((item) => (
           <button
@@ -93,6 +127,18 @@ export function LinesEditor({ lines, frequent, onChange }: LinesEditorProps) {
           </button>
         ))}
       </div>
+      {companyId && (
+        <ProductPicker
+          open={picking}
+          onClose={() => setPicking(false)}
+          companyId={companyId}
+          onPick={(product) => {
+            const next = addProduct(lines, product);
+            onChange(next);
+            return `Agregado: ${product.name} (${next.find((l) => l.product?.id === product.id)?.quantity})`;
+          }}
+        />
+      )}
     </div>
   );
 }

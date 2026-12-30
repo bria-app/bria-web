@@ -4,20 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { CameraOff, Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { barcodeReader } from "./barcodeReader";
 
-interface DetectedBarcode {
-  rawValue: string;
-}
-interface BarcodeDetectorLike {
-  detect(source: CanvasImageSource): Promise<DetectedBarcode[]>;
-}
-type BarcodeDetectorCtor = new (opts: { formats: string[] }) => BarcodeDetectorLike;
-
-const FORMATS = ["qr_code", "ean_13", "ean_8", "code_128", "upc_a"];
-
-const detectorCtor = () => (window as unknown as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
-
-/** Reads a barcode or QR with the device camera using the browser's BarcodeDetector. */
+/** Reads a barcode or QR with the device camera. */
 export function CameraScannerModal({
   open,
   onClose,
@@ -48,23 +37,23 @@ export function CameraScannerModal({
 /** Mounted only while the modal is open, so every opening starts the camera fresh. */
 function CameraView({ onDetected }: { onDetected: (code: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [supported] = useState(() => !!detectorCtor() && !!navigator.mediaDevices?.getUserMedia);
+  const [supported] = useState(() => !!navigator.mediaDevices?.getUserMedia);
   const [status, setStatus] = useState<"starting" | "scanning" | "denied">("starting");
 
   useEffect(() => {
-    const Detector = detectorCtor();
-    if (!supported || !Detector) return;
+    if (!supported) return;
     let stream: MediaStream | null = null;
     let stopped = false;
     let timer = 0;
-    const detector = new Detector({ formats: FORMATS });
+    const loading = barcodeReader();
+    loading.catch(() => !stopped && setStatus("denied"));
 
     const tick = async () => {
       const video = videoRef.current;
       if (stopped || !video) return;
       try {
         if (video.readyState >= 2) {
-          const value = (await detector.detect(video)).find((c) => c.rawValue)?.rawValue;
+          const value = await (await loading).read(video);
           if (value && !stopped) {
             stopped = true;
             onDetected(value);
@@ -78,7 +67,7 @@ function CameraView({ onDetected }: { onDetected: (code: string) => void }) {
     };
 
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: "environment" }, audio: false })
+      .getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
       .then((s) => {
         if (stopped) return s.getTracks().forEach((t) => t.stop());
         stream = s;
@@ -105,12 +94,12 @@ function CameraView({ onDetected }: { onDetected: (code: string) => void }) {
           <CameraOff aria-hidden className="h-6 w-6" />
         </div>
         <p className="font-display text-lg font-bold text-text-primary">
-          {supported ? "No pudimos usar la cámara" : "Este navegador no lee códigos con la cámara"}
+          {supported ? "No pudimos usar la cámara" : "La cámara no está disponible aquí"}
         </p>
         <p className="max-w-sm text-sm text-text-secondary">
           {supported
             ? "Revisa el permiso de cámara del navegador para este sitio y vuelve a intentarlo."
-            : "Usa Chrome o Edge en Android. También puedes escribir el código en el buscador o usar un lector USB."}
+            : "Escribe el código en el buscador o usa un lector USB."}
         </p>
       </div>
     );
