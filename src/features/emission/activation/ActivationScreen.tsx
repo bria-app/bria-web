@@ -15,6 +15,7 @@ import { BackupForm } from "./BackupForm";
 import { CredentialsForm } from "./CredentialsForm";
 import { LegalNameForm } from "./LegalNameForm";
 import { LiveSwitch } from "./LiveSwitch";
+import { PinForm } from "./PinForm";
 import { NumberingForm } from "./NumberingForm";
 
 const CARD = "flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5";
@@ -109,6 +110,10 @@ export function ActivationScreen() {
                 <section className={CARD}>
                   <h2 className={H2}>Nombre en las boletas</h2>
                   <LegalNameForm companyId={companyId} state={state} onChange={setSaved} />
+                </section>
+                <section className={CARD}>
+                  <h2 className={H2}>Clave de emisión</h2>
+                  <PinForm companyId={companyId} state={state} onChange={setSaved} />
                 </section>
                 {state.configured && !replacing && (
                   <section className={CARD}>

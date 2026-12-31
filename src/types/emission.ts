@@ -129,6 +129,8 @@ export interface Activation {
   /** The name SUNAT has for that RUC, on every real comprobante. Empty until the owner writes it. */
   legal_name: string;
   shop_name: string;
+  /** Whether the key asked for each real comprobante was created. */
+  has_pin: boolean;
   configured: boolean;
   live: boolean;
   certificate_name: string;

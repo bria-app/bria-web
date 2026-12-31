@@ -20,6 +20,8 @@ export function LiveSwitch({ companyId, state, onChange }: LiveSwitchProps) {
   const [busy, setBusy] = useState<"live" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const missing = !state.legal_name ? "el nombre que figura en SUNAT" : !state.has_pin ? "la clave de emisión" : null;
+
   const run = async (what: "live" | "delete", action: () => Promise<Activation>) => {
     if (!password) return setError("Escribe tu contraseña de bria.");
     setBusy(what);
@@ -47,7 +49,7 @@ export function LiveSwitch({ companyId, state, onChange }: LiveSwitchProps) {
           ? "Vuelve al modo prueba. Lo ya emitido sigue siendo válido."
           : "Desde ese momento cada boleta y factura es real, cuenta para tus impuestos y queda en SUNAT."}
       </p>
-      {!state.live && !state.legal_name && <p className="rounded-2xl bg-warning-soft p-4 text-[15px]">Antes guarda arriba el nombre que figura en SUNAT.</p>}
+      {!state.live && missing && <p className="rounded-2xl bg-warning-soft p-4 text-[15px]">Antes guarda arriba {missing}.</p>}
       {!state.live && (
         <TextField
           label="Escribe el RUC de tu tienda"
@@ -70,7 +72,7 @@ export function LiveSwitch({ companyId, state, onChange }: LiveSwitchProps) {
         size="lg"
         variant={state.live ? "strong" : "primary"}
         loading={busy === "live"}
-        disabled={!!busy || (!state.live && (!!state.unavailable || !state.legal_name || ruc !== state.ruc))}
+        disabled={!!busy || (!state.live && (!!state.unavailable || !!missing || ruc !== state.ruc))}
         className="h-14 text-[16px]"
       >
         {state.live ? "Volver al modo prueba" : "Encender emisión real"}
