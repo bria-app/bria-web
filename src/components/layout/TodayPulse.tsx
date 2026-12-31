@@ -5,8 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useApi } from "@/hooks/useApi";
+import { useReloadOn } from "@/hooks/useReloadOn";
 import { useCompanyId } from "@/hooks/useCompanyId";
-import { posApi } from "@/services/api/pos";
+import { SALES_CHANGED, posApi } from "@/services/api/pos";
 import { formatNumber, soles } from "@/lib/format";
 import { CountUp } from "@/components/ui/CountUp";
 import { limaDate } from "@/lib/lima";
@@ -26,6 +27,7 @@ export function TodayPulse({ isSeller, onNavigate }: { isSeller: boolean; onNavi
     [companyId, today, pathname],
   );
   const { reload } = summary;
+  useReloadOn(SALES_CHANGED, reload);
 
   useEffect(() => {
     const id = window.setInterval(reload, REFRESH_MS);

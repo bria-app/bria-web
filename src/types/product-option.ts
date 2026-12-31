@@ -10,5 +10,8 @@ export interface ProductOption {
 export interface Arrival {
   said: string;
   quantity: number | null;
+  /** What each one cost and will be sold for; empty when it was not said. */
+  cost?: string;
+  price?: string;
   options: ProductOption[];
 }

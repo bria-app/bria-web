@@ -24,11 +24,11 @@ export function dayLabel(iso: string | null | undefined): string {
   return shortDate(iso.slice(0, 10));
 }
 
-/** Same rule as the backend (inventory.domain.costing): negative stock carries no value. */
+/** Same rule as the backend (inventory.domain.costing): negative stock carries no value, and an average of 0 is a cost nobody wrote. */
 export function weightedAverage(onHand: number, currentAvg: number, quantity: number, unitCost: number): number {
   const stock = Math.max(onHand, 0);
   const total = stock + quantity;
-  if (total <= 0) return round2(unitCost);
+  if (total <= 0 || currentAvg <= 0) return round2(unitCost);
   return round2((stock * currentAvg + quantity * unitCost) / total);
 }
 
