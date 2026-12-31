@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { emissionApi } from "@/services/api/emission";
 import type { Dictation, ElectronicDocument, IssueBody } from "@/types/emission";
 import { EMPTY_CLIENT } from "@/features/pos/client";
+import { PaymentChoice } from "@/features/pos/PaymentChoice";
 import { WakeButton } from "@/features/assistant/WakeButton";
 import { ClientFields } from "./ClientFields";
 import { DictateButton } from "./DictateButton";
@@ -234,6 +235,12 @@ export function EmitScreen() {
                     phone={draft.phone}
                     onPhone={(phone) => change({ phone })}
                   />
+                </section>
+                <section className="flex flex-col gap-3">
+                  <h2 className={H2}>
+                    ¿Cómo te pagó? <span className="font-sans text-[13px] font-normal tracking-normal text-text-muted">Opcional</span>
+                  </h2>
+                  <PaymentChoice label="Forma de pago" value={draft.payment} onChange={(payment) => change({ payment })} />
                 </section>
                 <div className="hidden flex-col gap-3 rounded-2xl border border-border bg-surface p-5 lg:flex">{totalAndReview}</div>
                 {history}

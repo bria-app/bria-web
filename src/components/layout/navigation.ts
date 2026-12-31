@@ -19,7 +19,7 @@ export interface NavItem {
 export const OWNER_NAV: NavItem[] = [
   { label: "Hoy", href: "/dashboard", icon: Home },
   { label: "Caja", href: "/sales/new", icon: ScanBarcode },
-  { label: "Ventas", href: "/sales", icon: Receipt },
+  { label: "Ventas", href: "/sales", icon: Receipt, matches: ["/cierre"] },
   { label: "Emitir", href: "/emitir", icon: FileText },
   { label: "Compras", href: "/purchases", icon: ShoppingCart },
   { label: "Inventario", href: "/inventory", icon: Archive, matches: ["/products"] },

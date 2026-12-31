@@ -1,4 +1,4 @@
-import { FileSpreadsheet, FileText, Package, PackagePlus, ScanBarcode, ShoppingCart, Truck, type LucideIcon } from "lucide-react";
+import { FileSpreadsheet, FileText, Package, PackagePlus, Calculator, ScanBarcode, ShoppingCart, Truck, type LucideIcon } from "lucide-react";
 
 export interface CreateAction {
   label: string;
@@ -15,6 +15,7 @@ export interface CreateAction {
 export const OWNER_CREATE: CreateAction[] = [
   { label: "Venta", command: "Nueva venta", hint: "Abre la caja", href: "/sales/new", icon: ScanBarcode, key: "v" },
   { label: "Boleta o factura", command: "Emitir boleta o factura", hint: "Dicta la venta o escríbela", href: "/emitir", icon: FileText, key: "b" },
+  { label: "Cierre del día", command: "Cerrar el día y cuadrar la caja", hint: "Cuenta el efectivo", href: "/cierre", icon: Calculator, key: "d" },
   { label: "Llegó mercadería", command: "Llegó mercadería", hint: "Súmala a tu inventario", href: "/inventory/llego", icon: PackagePlus, key: "m" },
   { label: "Compra", command: "Registrar compra", hint: "Con la factura del proveedor", href: "/purchases/new", icon: ShoppingCart, key: "c" },
   { label: "Producto", command: "Crear producto", hint: "Nombre, precio e inventario", href: "/products?nuevo=1", icon: Package, key: "p" },

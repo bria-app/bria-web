@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Plus, Upload } from "lucide-react";
+import { Calculator, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Tabs } from "@/components/ui/Tabs";
@@ -44,6 +44,11 @@ export default function SalesPage() {
         description={isSeller ? "Lo que cobraste. Toca una venta para ver el detalle." : "Cada venta cobrada y cuánto suma. Toca una para ver el detalle."}
         action={
           <>
+            {!isSeller && (
+              <Link href="/cierre" className="btn btn-secondary h-11 gap-2 px-4 text-sm">
+                <Calculator aria-hidden className="h-4 w-4" /> Cierre del día
+              </Link>
+            )}
             {isAdmin && (
               <Button
                 variant="secondary"
