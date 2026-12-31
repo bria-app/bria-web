@@ -10,10 +10,11 @@ import { useWakeBria } from "@/features/assistant/AssistantProvider";
 import { ProductPicker, stockLabel } from "@/features/products/ProductPicker";
 import { useCompanyId } from "@/hooks/useCompanyId";
 import { useUnsaved } from "@/hooks/useUnsaved";
+import { soles } from "@/lib/format";
 import { stockApi } from "@/services/api/inventory";
 import type { Arrived } from "@/types/inventory";
 import { onArrivals, takeArrivals } from "./arrivals";
-import { addProduct, arrivalProblem, cleanDecimal, fromArrival, newProductLine, newRequestId, toBody, units, type ArrivalLine } from "./lines";
+import { addProduct, arrivalProblem, cleanDecimal, fromArrival, newProductLine, newRequestId, profitEach, toBody, totalCost, units, type ArrivalLine } from "./lines";
 
 /** «Llegó mercadería»: say it, scan it or look for it; check the quantities; add them. Nothing is added before that. */
 export function ArrivalScreen() {
@@ -48,6 +49,7 @@ export function ArrivalScreen() {
 
   const problem = arrivalProblem(lines);
   const count = units(lines);
+  const cost = totalCost(lines);
   const save = async () => {
     setTried(true);
     if (problem || !companyId || sending) return;
@@ -103,7 +105,7 @@ export function ArrivalScreen() {
           <PackagePlus aria-hidden className="h-5 w-5" /> Es un producto nuevo
         </Button>
       </div>
-      {!lines.length && !done && <p className="text-[15px] text-text-secondary">Por ejemplo: «me llegaron 20 jeans azules y una docena de polos blancos».</p>}
+      {!lines.length && !done && <p className="text-[15px] text-text-secondary">Por ejemplo: «me llegaron 20 jeans azules a 45 cada uno y una docena de polos por 240».</p>}
 
       <ul className="flex flex-col gap-3">
         {lines.map((l) => (
@@ -117,17 +119,24 @@ export function ArrivalScreen() {
                 value={l.quantity}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => set(l.key, { quantity: e.target.value.replace(/\D/g, "").slice(0, 5) })}
-                className="w-28 [&_input]:font-mono"
+                className="w-24 [&_input]:font-mono"
               />
-              {l.product && Number(l.quantity) > 0 && (
-                <p className="flex h-12 items-center text-[14px] text-text-secondary">
-                  Tendrás&nbsp;<span className="font-mono font-semibold text-text-primary">{l.product.stock + Number(l.quantity)}</span>
-                </p>
-              )}
+              <TextField
+                label="Te costó cada uno"
+                prefix="S/"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="Opcional"
+                value={l.cost}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => set(l.key, { cost: cleanDecimal(e.target.value, 2) })}
+                className="max-w-44 flex-1 [&_input]:font-mono"
+              />
               <button type="button" aria-label={`Quitar ${l.product?.name || l.name || "producto"}`} onClick={() => change((all) => all.filter((x) => x.key !== l.key))} className="ml-auto grid h-12 w-11 place-items-center rounded-xl text-text-muted hover:bg-surface-muted hover:text-danger">
                 <Trash2 aria-hidden className="h-[18px] w-[18px]" />
               </button>
             </div>
+            <Outcome line={l} />
           </li>
         ))}
       </ul>
@@ -137,6 +146,11 @@ export function ArrivalScreen() {
           {((tried && problem) || error) && (
             <p role="alert" className="text-[14px] font-semibold text-danger">
               {(tried && problem) || error}
+            </p>
+          )}
+          {cost !== null && (
+            <p className="flex items-baseline justify-between text-[15px] text-text-secondary">
+              Todo te costó <span className="font-mono text-[18px] font-semibold text-text-primary">{soles(cost)}</span>
             </p>
           )}
           <Button size="lg" loading={sending} onClick={() => void save()} className="h-14 text-[16px]">
@@ -149,7 +163,7 @@ export function ArrivalScreen() {
         <Link href="/purchases/new" className="font-semibold text-accent-text">
           Regístrala en Compras
         </Link>{" "}
-        para guardar también cuánto te costó.
+        para descontar el IGV del costo.
       </p>
 
       {companyId && (
@@ -175,6 +189,30 @@ export function ArrivalScreen() {
         />
       )}
     </div>
+  );
+}
+
+/** How many there will be and what each one leaves, once there is enough to tell. */
+function Outcome({ line: l }: { line: ArrivalLine }) {
+  const profit = profitEach(l);
+  const stock = l.product && Number(l.quantity) > 0 ? l.product.stock + Number(l.quantity) : null;
+  if (stock === null && profit === null) return null;
+  return (
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-text-secondary">
+      {stock !== null && (
+        <span>
+          Tendrás <span className="font-mono font-semibold text-text-primary">{stock}</span>
+        </span>
+      )}
+      {profit !== null &&
+        (profit > 0 ? (
+          <span>
+            Ganas <span className="font-mono font-semibold text-success">{soles(profit)}</span> en cada uno, sin IGV
+          </span>
+        ) : (
+          <span className="font-semibold text-danger">A ese precio no ganas: pierdes {soles(-profit)} en cada uno, sin IGV</span>
+        ))}
+    </p>
   );
 }
 

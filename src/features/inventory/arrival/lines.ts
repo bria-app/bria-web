@@ -1,4 +1,5 @@
 import { cleanDecimal, newRequestId } from "@/features/emission/draft";
+import { IGV_RATE } from "@/lib/money";
 import type { Arrival, ProductOption } from "@/types/product-option";
 import type { ArrivalLineBody } from "@/types/inventory";
 
@@ -11,18 +12,20 @@ export interface ArrivalLine {
   options: ProductOption[];
   name: string;
   price: string;
+  /** What each one cost. Optional. */
+  cost: string;
   barcode: string;
 }
 
 export { cleanDecimal, newRequestId };
 
 let nextKey = 1;
-export const newProductLine = (name = "", barcode = "", quantity = ""): ArrivalLine => ({ key: nextKey++, quantity, product: null, options: [], name, price: "", barcode });
+export const newProductLine = (name = "", barcode = "", quantity = ""): ArrivalLine => ({ key: nextKey++, quantity, product: null, options: [], name, price: "", cost: "", barcode });
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function fromArrival({ said, quantity, options }: Arrival): ArrivalLine {
-  const line = newProductLine(capital(said), "", quantity ? String(quantity) : "");
+export function fromArrival({ said, quantity, options, cost = "", price = "" }: Arrival): ArrivalLine {
+  const line = { ...newProductLine(capital(said), "", quantity ? String(quantity) : ""), cost, price };
   return options.length === 1 ? { ...line, product: options[0] } : { ...line, options };
 }
 
@@ -34,6 +37,20 @@ export function addProduct(lines: ArrivalLine[], product: ProductOption): Arriva
 }
 
 export const units = (lines: ArrivalLine[]) => lines.reduce((sum, l) => sum + (Number(l.quantity) || 0), 0);
+
+/** What all of it cost, or null while some cost is missing. */
+export function totalCost(lines: ArrivalLine[]): number | null {
+  if (!lines.length || lines.some((l) => !(Number(l.cost) > 0))) return null;
+  return lines.reduce((sum, l) => sum + Number(l.cost) * (Number(l.quantity) || 0), 0);
+}
+
+/** What each one leaves without IGV, or null when the price or the cost is missing. */
+export function profitEach(l: ArrivalLine): number | null {
+  const price = Number(l.product ? l.product.price : l.price);
+  return price > 0 && Number(l.cost) > 0 ? price / (1 + IGV_RATE) - Number(l.cost) : null;
+}
+
+const costBody = (l: ArrivalLine) => (Number(l.cost) > 0 ? Number(l.cost).toFixed(2) : null);
 
 /** The first thing left to fix, or null when it can be added. */
 export function arrivalProblem(lines: ArrivalLine[]): string | null {
@@ -50,6 +67,6 @@ export function arrivalProblem(lines: ArrivalLine[]): string | null {
 export const toBody = (lines: ArrivalLine[]): ArrivalLineBody[] =>
   lines.map((l) =>
     l.product
-      ? { product_id: l.product.id, quantity: Number(l.quantity) }
-      : { name: l.name.trim(), unit_price: Number(l.price).toFixed(2), barcode: l.barcode.trim() || null, quantity: Number(l.quantity) },
+      ? { product_id: l.product.id, quantity: Number(l.quantity), unit_cost: costBody(l) }
+      : { name: l.name.trim(), unit_price: Number(l.price).toFixed(2), barcode: l.barcode.trim() || null, quantity: Number(l.quantity), unit_cost: costBody(l) },
   );

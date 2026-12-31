@@ -222,8 +222,8 @@ export interface ProductTimeline {
 
 /** One product that came: one the shop has, or the name and price of a new one. */
 export type ArrivalLineBody =
-  | { product_id: string; quantity: number }
-  | { name: string; unit_price: string; barcode: string | null; quantity: number };
+  | { product_id: string; quantity: number; unit_cost: string | null }
+  | { name: string; unit_price: string; barcode: string | null; quantity: number; unit_cost: string | null };
 
 /** What was added and how many there are now. */
 export interface Arrived {

@@ -42,6 +42,13 @@ async function postCheckout(companyId: string, body: CreateSalesOrderBody): Prom
   }
 }
 
+/** Fired when a sale is made or voided, so figures on screen elsewhere (the sidebar) follow. */
+export const SALES_CHANGED = "bria:sales-changed";
+const salesChanged = <T>(result: T): T => {
+  window.dispatchEvent(new Event(SALES_CHANGED));
+  return result;
+};
+
 export const posApi = {
   /** Exact barcode / SKU match (case-insensitive). 404 when nothing matches. */
   lookup: (companyId: string, code: string) =>
@@ -49,7 +56,7 @@ export const posApi = {
   /** Active products by name / SKU / barcode / category, with stock on hand. */
   catalog: (companyId: string, q = "", limit = 20) =>
     apiClient.get<CatalogProduct[]>(`${base(companyId)}/sales-orders/catalog${qs({ q, limit })}`),
-  checkout: postCheckout,
+  checkout: (...args: Parameters<typeof postCheckout>) => postCheckout(...args).then(salesChanged),
   list: (companyId: string, filters: SalesOrderFilters = {}) =>
     apiClient.get<SalesOrderPage>(
       `${base(companyId)}/sales-orders${qs(filters as Record<string, string | number | undefined>)}`,
@@ -59,7 +66,7 @@ export const posApi = {
   get: (companyId: string, orderId: string) =>
     apiClient.get<SalesOrder>(`${base(companyId)}/sales-orders/${orderId}`),
   void: (companyId: string, orderId: string, reason = "") =>
-    apiClient.post<SalesOrder>(`${base(companyId)}/sales-orders/${orderId}/void`, { reason }),
+    apiClient.post<SalesOrder>(`${base(companyId)}/sales-orders/${orderId}/void`, { reason }).then(salesChanged),
 };
 
 export interface SalesImportRowBody {
