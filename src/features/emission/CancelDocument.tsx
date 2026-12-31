@@ -6,6 +6,7 @@ import { emissionApi } from "@/services/api/emission";
 import type { CancelReason, ElectronicDocument } from "@/types/emission";
 import { newRequestId } from "./draft";
 import { docLabel } from "./labels";
+import { PinField } from "./PinField";
 
 const REASONS: { value: CancelReason; label: string }[] = [
   { value: "01", label: "Me equivoqué o la venta no se hizo" },
@@ -24,6 +25,8 @@ export function CancelDocument({ companyId, document: d, onCancelled }: CancelDo
   const [reason, setReason] = useState<CancelReason>("01");
   // One per attempt to undo: a retry after a lost connection returns the same note.
   const [requestId] = useState(newRequestId);
+  const real = d.environment === "produccion";
+  const [pin, setPin] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,10 +34,11 @@ export function CancelDocument({ companyId, document: d, onCancelled }: CancelDo
     setSending(true);
     setError(null);
     try {
-      onCancelled(await emissionApi.cancel(companyId, d.id, requestId, reason));
+      onCancelled(await emissionApi.cancel(companyId, d.id, requestId, reason, pin));
     } catch (err) {
       setError(err instanceof Error ? err.message : "No se pudo anular. Inténtalo de nuevo.");
       setSending(false);
+      setPin("");
     }
   };
 
@@ -56,12 +60,13 @@ export function CancelDocument({ companyId, document: d, onCancelled }: CancelDo
       <p className="text-[14px] text-text-secondary">
         Se emite una nota de crédito por el total de la {docLabel(d).toLowerCase()} {d.number}. No se puede deshacer.
       </p>
+      {real && <PinField label="Tu clave de emisión" value={pin} onChange={setPin} />}
       {error && (
         <p role="alert" className="text-[14px] text-danger">
           {error}
         </p>
       )}
-      <Button variant="danger" size="lg" loading={sending} onClick={cancel}>
+      <Button variant="danger" size="lg" loading={sending} disabled={real && pin.length < 4} onClick={cancel}>
         Sí, anular
       </Button>
       <Button variant="ghost" size="lg" onClick={() => setOpen(false)}>

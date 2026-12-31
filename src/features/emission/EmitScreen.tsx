@@ -113,12 +113,12 @@ export function EmitScreen() {
     });
   };
 
-  const issue = async () => {
+  const issue = async (pin: string) => {
     if (!companyId || !review || sending) return;
     setSending(true);
     setError(null);
     try {
-      setIssued(await emissionApi.issue(companyId, review));
+      setIssued(await emissionApi.issue(companyId, review, pin));
       setIssuedPhone(draft.phone);
       setReview(null);
       setDraft(emptyDraft(draft.doc));

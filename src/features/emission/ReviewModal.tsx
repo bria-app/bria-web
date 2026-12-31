@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { soles } from "@/lib/format";
 import { DOC_LABEL } from "./labels";
+import { PinField } from "./PinField";
 import { PAYMENT_LABEL } from "@/types/pos";
 import type { IssueBody } from "@/types/emission";
 
@@ -16,7 +17,7 @@ interface ReviewModalProps {
   phone: string;
   sending: boolean;
   error: string | null;
-  onIssue: () => void;
+  onIssue: (pin: string) => void;
   onClose: () => void;
 }
 
@@ -24,12 +25,22 @@ interface ReviewModalProps {
 export function ReviewModal({ body, total, phone, sending, error, onIssue, onClose }: ReviewModalProps) {
   // The check belongs to this exact comprobante: reviewing another one starts unchecked.
   const [checked, setChecked] = useState<IssueBody | null>(null);
+  const [pin, setPin] = useState("");
+  const real = body?.environment === "produccion";
   const ready = !!body && checked === body;
+  const issue = () => {
+    onIssue(pin);
+    setPin("");
+  };
   const label = body ? DOC_LABEL[body.document_type] : "";
   return (
     <Modal
       open={!!body}
-      onClose={() => !sending && onClose()}
+      onClose={() => {
+        if (sending) return;
+        setPin("");
+        onClose();
+      }}
       title="¿Está todo bien?"
       size="sm"
       footer={
@@ -44,7 +55,8 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
             />
             {ready ? "Está correcto" : "Marca aquí si está correcto"}
           </label>
-          <Button size="lg" disabled={!ready} loading={sending} onClick={onIssue} className="h-14 w-full text-[16px]">
+          {real && ready && <PinField label="Tu clave de emisión" value={pin} onChange={setPin} autoFocus />}
+          <Button size="lg" disabled={!ready || (real && pin.length < 4)} loading={sending} onClick={issue} className="h-14 w-full text-[16px]">
             {sending ? "Enviando a SUNAT…" : `Emitir ${label.toLowerCase()}`}
           </Button>
           <Button variant="ghost" size="lg" disabled={sending} onClick={onClose}>
@@ -55,7 +67,7 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
     >
       {body && (
         <div className="flex flex-col gap-4 text-[15px]">
-          {body.environment === "produccion" ? (
+          {real ? (
             <p className="rounded-xl bg-danger-soft px-3.5 py-3 text-[14px] font-semibold text-danger">Es real: quedará registrada en SUNAT.</p>
           ) : (
             <p className="rounded-xl bg-warning-soft px-3.5 py-3 text-[14px]">Modo prueba: no tiene valor.</p>

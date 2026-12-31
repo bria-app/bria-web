@@ -13,7 +13,8 @@ export const emissionApi = {
   setup: (companyId: string) => apiClient.get<EmissionSetup>(`${base(companyId)}/setup`),
   client: (companyId: string, number: string) => apiClient.get<ClientFound>(`${base(companyId)}/clients/${number}`),
   list: (companyId: string) => apiClient.get<ElectronicDocument[]>(base(companyId)),
-  issue: (companyId: string, body: IssueBody) => apiClient.post<ElectronicDocument>(base(companyId), body),
+  /** `pin`: the key of real issuing; not needed in test mode. */
+  issue: (companyId: string, body: IssueBody, pin: string) => apiClient.post<ElectronicDocument>(base(companyId), { ...body, pin }),
   dictate: (companyId: string, said: { audio: Blob } | { text: string }, current: CurrentSale | null) => {
     const form = new FormData();
     if ("audio" in said) form.append("audio", said.audio, "venta");
@@ -25,14 +26,15 @@ export const emissionApi = {
   setPayment: (companyId: string, id: string, method: PaymentMethod) =>
     apiClient.put<ElectronicDocument>(`${base(companyId)}/${id}/payment`, { payment_method: method }),
   /** Returns the credit note. */
-  cancel: (companyId: string, id: string, requestId: string, reason: CancelReason) =>
-    apiClient.post<ElectronicDocument>(`${base(companyId)}/${id}/cancel`, { request_id: requestId, reason }),
+  cancel: (companyId: string, id: string, requestId: string, reason: CancelReason, pin: string) =>
+    apiClient.post<ElectronicDocument>(`${base(companyId)}/${id}/cancel`, { request_id: requestId, reason, pin }),
   backup: async (companyId: string, year: number, month: number): Promise<Blob> =>
     (await apiClient.getBlob(`${base(companyId)}/backup?year=${year}&month=${month}`)).blob,
   activation: (companyId: string) => apiClient.get<Activation>(`${base(companyId)}/activation`),
   saveCredentials: (companyId: string, form: FormData) => apiClient.put<Activation>(`${base(companyId)}/activation/credentials`, form),
   saveLegalName: (companyId: string, legalName: string, password: string) =>
     apiClient.put<Activation>(`${base(companyId)}/activation/legal-name`, { legal_name: legalName, password }),
+  savePin: (companyId: string, pin: string, password: string) => apiClient.put<Activation>(`${base(companyId)}/activation/pin`, { pin, password }),
   setLive: (companyId: string, live: boolean, password: string, ruc: string) =>
     apiClient.put<Activation>(`${base(companyId)}/activation/live`, { live, password, ruc }),
   /** The last number SUNAT shows for a series: bria goes on after it. It never goes back. */
