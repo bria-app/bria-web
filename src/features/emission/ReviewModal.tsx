@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { soles } from "@/lib/format";
 import { DOC_LABEL } from "./labels";
+import { PAYMENT_LABEL } from "@/types/pos";
 import type { IssueBody } from "@/types/emission";
 
 interface ReviewModalProps {
@@ -67,6 +68,7 @@ export function ReviewModal({ body, total, phone, sending, error, onIssue, onClo
                 {body.client_doc_type.toUpperCase()} {body.client_doc_number}
               </p>
             )}
+            {body.payment_method && <p className="text-text-secondary">Pagó con {PAYMENT_LABEL[body.payment_method].toLowerCase()}</p>}
             {phone && (
               <p className="text-text-secondary">
                 WhatsApp <span className="font-mono">{phone.replace(/(\d{3})(?=\d)/g, "$1 ")}</span>

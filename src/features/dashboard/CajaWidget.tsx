@@ -41,7 +41,7 @@ export function CajaWidget({ cash, importedToday }: CajaWidgetProps) {
   const note = cash.tickets === 1 ? "1 venta" : `${formatNumber(cash.tickets)} ventas`;
 
   return (
-    <WidgetCard title="Caja de hoy" note={note} more={{ label: "Ver ventas", href: "/sales" }}>
+    <WidgetCard title="Caja de hoy" note={note} more={{ label: "Cerrar el día", href: "/cierre" }}>
       <div className="flex flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-mono text-[34px] font-medium leading-none tracking-[-0.02em] text-text-primary sm:text-[38px]">

@@ -1,5 +1,6 @@
 /** Module «Emitir»: boletas and facturas sent to SUNAT. */
 import { API_BASE_URL, apiClient } from "@/services/api/client";
+import type { PaymentMethod } from "@/types/pos";
 import type { Activation, CancelReason, ClientFound, CurrentSale, Dictation, ElectronicDocument, EmissionSetup, IssueBody } from "@/types/emission";
 
 const base = (companyId: string) => `/companies/${companyId}/electronic-documents`;
@@ -21,6 +22,8 @@ export const emissionApi = {
     return apiClient.post<Dictation>(`${base(companyId)}/dictation`, form);
   },
   resend: (companyId: string, id: string) => apiClient.post<ElectronicDocument>(`${base(companyId)}/${id}/send`),
+  setPayment: (companyId: string, id: string, method: PaymentMethod) =>
+    apiClient.put<ElectronicDocument>(`${base(companyId)}/${id}/payment`, { payment_method: method }),
   /** Returns the credit note. */
   cancel: (companyId: string, id: string, requestId: string, reason: CancelReason) =>
     apiClient.post<ElectronicDocument>(`${base(companyId)}/${id}/cancel`, { request_id: requestId, reason }),

@@ -1,6 +1,7 @@
 /** The comprobante being written: plain text fields, checked with the same rules as the API. */
 import { round2 } from "@/lib/money";
 import { clientDocType, clientProblem, EMPTY_CLIENT, type ClientData } from "@/features/pos/client";
+import type { PaymentMethod } from "@/types/pos";
 import type { ProductOption } from "@/types/product-option";
 import type { CurrentSale, Dictation, ElectronicDocument, EmissionDocumentType, EmissionEnvironment, IssueBody, PriceChoice, PricePart } from "@/types/emission";
 
@@ -34,18 +35,20 @@ export interface Draft {
   client: ClientData;
   /** Customer's mobile, only to open their chat afterwards: it is not part of the comprobante. */
   phone: string;
+  /** How she was paid, if she wants to say. */
+  payment: PaymentMethod | "";
 }
 
 let nextKey = 1;
 export const emptyLine = (): DraftLine => ({ key: nextKey++, description: "", quantity: "1", price: "" });
-export const emptyDraft = (doc: EmissionDocumentType = "boleta"): Draft => ({ doc, lines: [emptyLine()], client: EMPTY_CLIENT, phone: "" });
+export const emptyDraft = (doc: EmissionDocumentType = "boleta"): Draft => ({ doc, lines: [emptyLine()], client: EMPTY_CLIENT, phone: "", payment: "" });
 
 /** A dictated sale as a draft: from here on it is the same as a typed one. */
 export function dictatedDraft(d: Dictation, documents: ElectronicDocument[]): Draft {
   const spoken = { docNumber: d.client_doc_number, name: d.client_name, address: d.client_address };
   const known = spoken.docNumber && !spoken.name ? knownClient(documents, spoken.docNumber) : null;
   const lines = d.lines.map((l) => ({ key: nextKey++, description: l.description, quantity: l.quantity, price: l.unit_price, choice: l.choice, product: l.product, options: l.options }));
-  return { doc: d.document_type, lines: lines.length ? lines : [emptyLine()], client: known ?? spoken, phone: d.client_phone };
+  return { doc: d.document_type, lines: lines.length ? lines : [emptyLine()], client: known ?? spoken, phone: d.client_phone, payment: d.payment ?? "" };
 }
 
 export const partsTotal = (parts: PricePart[]) => round2(parts.reduce((sum, p) => sum + Number(p.quantity) * Number(p.unit_price), 0));
@@ -69,6 +72,7 @@ export function currentSale(d: Draft): CurrentSale | null {
     client_name: d.client.name,
     client_address: d.client.address,
     client_phone: d.phone,
+    payment: d.payment,
     lines: lines.map((l) => ({ description: l.description, quantity: l.quantity, unit_price: l.price, product_id: l.product?.id ?? null })),
   };
 }
@@ -115,6 +119,7 @@ export function toBody(d: Draft, requestId: string, environment: EmissionEnviron
     client_doc_number: d.client.docNumber.trim(),
     client_name: d.client.name.trim(),
     client_address: d.doc === "factura" ? d.client.address.trim() : "",
+    payment_method: d.payment || null,
     lines: d.lines
       .filter((l) => !isBlank(l))
       .map((l) => ({ description: l.description.trim(), quantity: String(Number(l.quantity)), unit_price: Number(l.price).toFixed(2), product_id: l.product?.id ?? null })),

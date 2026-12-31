@@ -1,3 +1,4 @@
+import type { PaymentMethod } from "@/types/pos";
 import type { ProductOption } from "@/types/product-option";
 
 /** Electronic comprobantes sent to SUNAT (module «Emitir»). Money arrives as decimal strings. */
@@ -39,6 +40,8 @@ export interface ElectronicDocument {
   /** The credit note that undid this one, or empty. */
   cancelled_by: string;
   can_cancel: boolean;
+  /** Empty: nobody said. */
+  payment_method?: PaymentMethod | "";
 }
 
 export interface EmissionSetup {
@@ -83,6 +86,7 @@ export interface Dictation {
   client_phone: string;
   /** `unit_price` is empty when it has to be typed, or picked from `choice`. */
   lines: { description: string; quantity: string; unit_price: string; choice: PriceChoice | null; product: ProductOption | null; options: ProductOption[] }[];
+  payment?: PaymentMethod | "";
   /** What the person must check or complete. */
   doubts: string[];
   /** It was not a sale but something for bria («llévame al inicio»). */
@@ -96,6 +100,7 @@ export interface CurrentSale {
   client_name: string;
   client_address: string;
   client_phone: string;
+  payment: PaymentMethod | "";
   lines: { description: string; quantity: string; unit_price: string; product_id: string | null }[];
 }
 
@@ -109,6 +114,8 @@ export interface IssueBody {
   client_doc_number: string;
   client_name: string;
   client_address: string;
+  /** Only to close the day: it is not on the comprobante. */
+  payment_method: PaymentMethod | null;
   lines: { description: string; quantity: string; unit_price: string; product_id: string | null }[];
 }
 
