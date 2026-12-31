@@ -31,6 +31,8 @@ export const emissionApi = {
     (await apiClient.getBlob(`${base(companyId)}/backup?year=${year}&month=${month}`)).blob,
   activation: (companyId: string) => apiClient.get<Activation>(`${base(companyId)}/activation`),
   saveCredentials: (companyId: string, form: FormData) => apiClient.put<Activation>(`${base(companyId)}/activation/credentials`, form),
+  saveLegalName: (companyId: string, legalName: string, password: string) =>
+    apiClient.put<Activation>(`${base(companyId)}/activation/legal-name`, { legal_name: legalName, password }),
   setLive: (companyId: string, live: boolean, password: string, ruc: string) =>
     apiClient.put<Activation>(`${base(companyId)}/activation/live`, { live, password, ruc }),
   /** The last number SUNAT shows for a series: bria goes on after it. It never goes back. */

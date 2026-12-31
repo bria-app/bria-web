@@ -13,6 +13,7 @@ import { emissionApi } from "@/services/api/emission";
 import type { Activation } from "@/types/emission";
 import { BackupForm } from "./BackupForm";
 import { CredentialsForm } from "./CredentialsForm";
+import { LegalNameForm } from "./LegalNameForm";
 import { LiveSwitch } from "./LiveSwitch";
 import { NumberingForm } from "./NumberingForm";
 
@@ -105,6 +106,10 @@ export function ActivationScreen() {
                     />
                   </section>
                 )}
+                <section className={CARD}>
+                  <h2 className={H2}>Nombre en las boletas</h2>
+                  <LegalNameForm companyId={companyId} state={state} onChange={setSaved} />
+                </section>
                 {state.configured && !replacing && (
                   <section className={CARD}>
                     <h2 className={H2}>{state.live ? "Apagar" : "Encender"}</h2>
