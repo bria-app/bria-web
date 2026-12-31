@@ -47,6 +47,7 @@ export function LiveSwitch({ companyId, state, onChange }: LiveSwitchProps) {
           ? "Vuelve al modo prueba. Lo ya emitido sigue siendo válido."
           : "Desde ese momento cada boleta y factura es real, cuenta para tus impuestos y queda en SUNAT."}
       </p>
+      {!state.live && !state.legal_name && <p className="rounded-2xl bg-warning-soft p-4 text-[15px]">Antes guarda arriba el nombre que figura en SUNAT.</p>}
       {!state.live && (
         <TextField
           label="Escribe el RUC de tu tienda"
@@ -69,7 +70,7 @@ export function LiveSwitch({ companyId, state, onChange }: LiveSwitchProps) {
         size="lg"
         variant={state.live ? "strong" : "primary"}
         loading={busy === "live"}
-        disabled={!!busy || (!state.live && (!!state.unavailable || ruc !== state.ruc))}
+        disabled={!!busy || (!state.live && (!!state.unavailable || !state.legal_name || ruc !== state.ruc))}
         className="h-14 text-[16px]"
       >
         {state.live ? "Volver al modo prueba" : "Encender emisión real"}

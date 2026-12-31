@@ -126,6 +126,9 @@ export interface Activation {
   /** Why this server cannot issue for real, or null. */
   unavailable: string | null;
   ruc: string;
+  /** The name SUNAT has for that RUC, on every real comprobante. Empty until the owner writes it. */
+  legal_name: string;
+  shop_name: string;
   configured: boolean;
   live: boolean;
   certificate_name: string;
