@@ -11,6 +11,7 @@ import { BusinessSection } from "./BusinessSection";
 import { PlanSection } from "./PlanSection";
 import { SectionNav, isSectionId, type SectionId } from "./SectionNav";
 import { TeamSection } from "./TeamSection";
+import { WordsSection } from "@/features/vocabulary/WordsSection";
 
 /**
  * Configuración as one screen: a list of sections on the left and the chosen one on the right.
@@ -34,6 +35,7 @@ export function SettingsScreen({ initial = "negocio" }: { initial?: SectionId })
         <SectionNav value={section} onChange={pick} tags={plan.loading ? {} : { plan: plan.isPremium ? "Premium" : "Gratis" }} />
         <div key={section} className="page-enter min-w-0 flex-1">
           {section === "negocio" && <BusinessSection canEdit={isAdmin} />}
+          {section === "palabras" && <WordsSection canEdit={isAdmin} />}
           {section === "equipo" && <TeamSection canEdit={isAdmin} />}
           {section === "cuenta" && <AccountSection />}
           {section === "apariencia" && <AppearanceSection />}

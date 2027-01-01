@@ -22,6 +22,7 @@ import type { Dictation, ElectronicDocument, IssueBody } from "@/types/emission"
 import { EMPTY_CLIENT } from "@/features/pos/client";
 import { PaymentChoice } from "@/features/pos/PaymentChoice";
 import { WakeButton } from "@/features/assistant/WakeButton";
+import { learnFrom } from "@/features/vocabulary/learn";
 import { ClientFields } from "./ClientFields";
 import { DictateButton } from "./DictateButton";
 import { DocumentResult } from "./DocumentResult";
@@ -120,6 +121,7 @@ export function EmitScreen() {
     try {
       setIssued(await emissionApi.issue(companyId, review, pin));
       setIssuedPhone(draft.phone);
+      void learnFrom(companyId, draft.lines.map((l) => ({ heard: l.heard, final: l.description }))).then((told) => told && toast(told));
       setReview(null);
       setDraft(emptyDraft(draft.doc));
       setRequestId(newRequestId());

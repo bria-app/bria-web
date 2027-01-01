@@ -6,6 +6,9 @@ import { CircleCheck, Mic, PackagePlus, ScanBarcode, Trash2 } from "lucide-react
 import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TextField } from "@/components/ui/TextField";
+import { useToast } from "@/components/ui/Toast";
+import { learnFrom } from "@/features/vocabulary/learn";
+import { MaybeWord, withMeant } from "@/features/vocabulary/MaybeWord";
 import { useWakeBria } from "@/features/assistant/AssistantProvider";
 import { ProductPicker, stockLabel } from "@/features/products/ProductPicker";
 import { useCompanyId } from "@/hooks/useCompanyId";
@@ -20,6 +23,7 @@ import { addProduct, arrivalProblem, cleanDecimal, fromArrival, newProductLine, 
 export function ArrivalScreen() {
   const companyId = useCompanyId();
   const wake = useWakeBria();
+  const toast = useToast();
   const [lines, setLines] = useState<ArrivalLine[]>([]);
   // Belongs to these lines: a retry after a lost connection must not add them twice.
   const [requestId, setRequestId] = useState(newRequestId);
@@ -57,6 +61,7 @@ export function ArrivalScreen() {
     setError(null);
     try {
       const arrived = await stockApi.receive(companyId, { request_id: requestId, lines: toBody(lines) });
+      void learnFrom(companyId, lines.map((l) => ({ heard: l.product ? "" : l.heard, final: l.name }))).then((told) => told && toast(told));
       change(() => []);
       setDone(arrived);
       setTried(false);
@@ -262,7 +267,8 @@ function Which({ line: l, onSet, onSearch }: { line: ArrivalLine; onSet: (patch:
           Ya lo tengo
         </button>
       </div>
-      <TextField label="Nombre" autoComplete="off" maxLength={250} placeholder="Ej. Jean azul talla 30" value={l.name} onChange={(e) => onSet({ name: e.target.value })} />
+      <TextField label="Nombre" autoComplete="off" maxLength={250} placeholder="Ej. Jean azul talla 30" value={l.name} onChange={(e) => onSet({ name: e.target.value, maybe: null })} />
+      {l.maybe && <MaybeWord maybe={l.maybe} onYes={() => l.maybe && onSet({ name: withMeant(l.name, l.maybe), maybe: null })} onNo={() => onSet({ maybe: null })} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Lo vendes a" prefix="S/" inputMode="decimal" autoComplete="off" placeholder="0.00" value={l.price} onChange={(e) => onSet({ price: cleanDecimal(e.target.value, 2) })} className="[&_input]:font-mono" />
         <TextField label="Código de barras" hint="Opcional" autoComplete="off" maxLength={64} value={l.barcode} onChange={(e) => onSet({ barcode: e.target.value })} className="[&_input]:font-mono" />

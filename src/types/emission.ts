@@ -1,5 +1,6 @@
 import type { PaymentMethod } from "@/types/pos";
 import type { ProductOption } from "@/types/product-option";
+import type { Maybe } from "@/types/vocabulary";
 
 /** Electronic comprobantes sent to SUNAT (module «Emitir»). Money arrives as decimal strings. */
 export type EmissionDocumentType = "boleta" | "factura";
@@ -85,7 +86,7 @@ export interface Dictation {
   client_address: string;
   client_phone: string;
   /** `unit_price` is empty when it has to be typed, or picked from `choice`. */
-  lines: { description: string; quantity: string; unit_price: string; choice: PriceChoice | null; product: ProductOption | null; options: ProductOption[] }[];
+  lines: { description: string; maybe?: Maybe | null; quantity: string; unit_price: string; choice: PriceChoice | null; product: ProductOption | null; options: ProductOption[] }[];
   payment?: PaymentMethod | "";
   /** What the person must check or complete. */
   doubts: string[];

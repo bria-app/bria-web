@@ -1,12 +1,13 @@
 "use client";
 
-import { Building2, Palette, Sparkles, UserRound, Users, type LucideIcon } from "lucide-react";
+import { BookA, Building2, Palette, Sparkles, UserRound, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type SectionId = "negocio" | "equipo" | "cuenta" | "apariencia" | "plan";
+export type SectionId = "negocio" | "palabras" | "equipo" | "cuenta" | "apariencia" | "plan";
 
 const SECTIONS: { id: SectionId; label: string; icon: LucideIcon }[] = [
   { id: "negocio", label: "Negocio", icon: Building2 },
+  { id: "palabras", label: "Marcas y palabras", icon: BookA },
   { id: "equipo", label: "Equipo y permisos", icon: Users },
   { id: "cuenta", label: "Tu cuenta", icon: UserRound },
   { id: "apariencia", label: "Apariencia", icon: Palette },

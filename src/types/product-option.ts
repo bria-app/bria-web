@@ -1,3 +1,5 @@
+import type { Maybe } from "./vocabulary";
+
 /** A product of the inventory offered to pick. `price` is empty when the shop has not set one. */
 export interface ProductOption {
   id: string;
@@ -14,4 +16,5 @@ export interface Arrival {
   cost?: string;
   price?: string;
   options: ProductOption[];
+  maybe?: Maybe | null;
 }
