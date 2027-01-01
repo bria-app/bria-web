@@ -5,6 +5,7 @@ import { Package, Plus, ScanBarcode, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { ProductPicker, stockLabel } from "@/features/products/ProductPicker";
+import { MaybeWord, withMeant } from "@/features/vocabulary/MaybeWord";
 import { soles } from "@/lib/format";
 import { addProduct, cleanDecimal, emptyLine, isBlank, lineTotal, type DraftLine, type Frequent } from "./draft";
 
@@ -41,7 +42,7 @@ export function LinesEditor({ companyId, lines, frequent, onChange }: LinesEdito
               maxLength={250}
               autoComplete="off"
               placeholder="Ej. Jean azul talla 30"
-              onChange={(e) => set(line.key, { description: e.target.value })}
+              onChange={(e) => set(line.key, { description: e.target.value, maybe: null })}
               className="col-span-2 md:col-span-1"
             />
             <TextField
@@ -76,6 +77,13 @@ export function LinesEditor({ companyId, lines, frequent, onChange }: LinesEdito
             >
               <Trash2 aria-hidden className="h-[18px] w-[18px]" />
             </button>
+            {line.maybe && (
+              <MaybeWord
+                maybe={line.maybe}
+                onYes={() => set(line.key, { description: withMeant(line.description, line.maybe!), maybe: null })}
+                onNo={() => onChange(lines.map((l) => (l.key === line.key ? { ...l, maybe: null } : l)))}
+              />
+            )}
             {line.product && (
               <p className="col-span-full flex min-h-11 items-center gap-2 rounded-xl bg-surface-muted pl-3.5 text-[14px] text-text-secondary">
                 <Package aria-hidden className="h-4 w-4 shrink-0" />

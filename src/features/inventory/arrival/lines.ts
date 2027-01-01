@@ -1,6 +1,7 @@
 import { cleanDecimal, newRequestId } from "@/features/emission/draft";
 import { IGV_RATE } from "@/lib/money";
 import type { Arrival, ProductOption } from "@/types/product-option";
+import type { Maybe } from "@/types/vocabulary";
 import type { ArrivalLineBody } from "@/types/inventory";
 
 export interface ArrivalLine {
@@ -15,6 +16,9 @@ export interface ArrivalLine {
   /** What each one cost. Optional. */
   cost: string;
   barcode: string;
+  /** What was said, to learn from the correction. */
+  heard?: string;
+  maybe?: Maybe | null;
 }
 
 export { cleanDecimal, newRequestId };
@@ -24,8 +28,8 @@ export const newProductLine = (name = "", barcode = "", quantity = ""): ArrivalL
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-export function fromArrival({ said, quantity, options, cost = "", price = "" }: Arrival): ArrivalLine {
-  const line = { ...newProductLine(capital(said), "", quantity ? String(quantity) : ""), cost, price };
+export function fromArrival({ said, quantity, options, cost = "", price = "", maybe }: Arrival): ArrivalLine {
+  const line = { ...newProductLine(capital(said), "", quantity ? String(quantity) : ""), cost, price, heard: capital(said), maybe: maybe && { ...maybe, heard: capital(said).includes(maybe.heard) ? maybe.heard : capital(maybe.heard) } };
   return options.length === 1 ? { ...line, product: options[0] } : { ...line, options };
 }
 

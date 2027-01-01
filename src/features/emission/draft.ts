@@ -1,6 +1,7 @@
 /** The comprobante being written: plain text fields, checked with the same rules as the API. */
 import { round2 } from "@/lib/money";
 import { clientDocType, clientProblem, EMPTY_CLIENT, type ClientData } from "@/features/pos/client";
+import type { Maybe } from "@/types/vocabulary";
 import type { PaymentMethod } from "@/types/pos";
 import type { ProductOption } from "@/types/product-option";
 import type { CurrentSale, Dictation, ElectronicDocument, EmissionDocumentType, EmissionEnvironment, IssueBody, PriceChoice, PricePart } from "@/types/emission";
@@ -16,6 +17,9 @@ export interface DraftLine {
   product?: LineProduct | null;
   /** What a dictated line can be, to pick with one tap. */
   options?: ProductOption[];
+  /** What was dictated, to learn from the correction. */
+  heard?: string;
+  maybe?: Maybe | null;
 }
 
 export interface LineProduct {
@@ -47,7 +51,7 @@ export const emptyDraft = (doc: EmissionDocumentType = "boleta"): Draft => ({ do
 export function dictatedDraft(d: Dictation, documents: ElectronicDocument[]): Draft {
   const spoken = { docNumber: d.client_doc_number, name: d.client_name, address: d.client_address };
   const known = spoken.docNumber && !spoken.name ? knownClient(documents, spoken.docNumber) : null;
-  const lines = d.lines.map((l) => ({ key: nextKey++, description: l.description, quantity: l.quantity, price: l.unit_price, choice: l.choice, product: l.product, options: l.options }));
+  const lines = d.lines.map((l) => ({ key: nextKey++, description: l.description, heard: l.description, maybe: l.maybe, quantity: l.quantity, price: l.unit_price, choice: l.choice, product: l.product, options: l.options }));
   return { doc: d.document_type, lines: lines.length ? lines : [emptyLine()], client: known ?? spoken, phone: d.client_phone, payment: d.payment ?? "" };
 }
 
