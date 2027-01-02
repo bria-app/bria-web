@@ -23,7 +23,11 @@ export interface UserDTO {
   role: UserRole;
   status: string;
   last_login_at: string | null;
+  /** What a seller may do besides selling. */
+  permissions?: SellerPermission[];
 }
+
+export type SellerPermission = "issue_documents" | "take_stock" | "save_stock" | "see_costs" | "see_suppliers";
 
 export interface CompanyDTO {
   id: string;

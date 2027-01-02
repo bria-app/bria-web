@@ -5,7 +5,7 @@ import { DocumentBadge, OrderStatusBadge } from "@/features/pos/DocumentBadge";
 import { CardGrid } from "@/components/ui/CardGrid";
 import { dateTime, soles } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { DOCUMENT_LABEL, PAYMENT_LABEL, type SalesOrderRow } from "@/types/pos";
+import { DOCUMENT_LABEL, paymentLabel, type SalesOrderRow } from "@/types/pos";
 
 /** Sales as cards. A card opens the sale, like the row. */
 export function SalesBoard({ rows, showSeller, dimmed }: { rows: SalesOrderRow[]; showSeller: boolean; dimmed: boolean }) {
@@ -18,7 +18,7 @@ export function SalesBoard({ rows, showSeller, dimmed }: { rows: SalesOrderRow[]
 
 function SaleCard({ o, showSeller }: { o: SalesOrderRow; showSeller: boolean }) {
   const voided = o.status === "voided";
-  const payment = PAYMENT_LABEL[o.payment_method] ?? o.payment_method;
+  const payment = paymentLabel(o.payment_method);
   const seller = showSeller && o.seller_name ? o.seller_name : "";
   return (
     <Link

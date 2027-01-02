@@ -17,11 +17,13 @@ interface CancelDocumentProps {
   companyId: string;
   document: ElectronicDocument;
   onCancelled: (note: ElectronicDocument) => void;
+  /** She already said she wants to undo it. */
+  startOpen?: boolean;
 }
 
 /** Undoes the whole comprobante with a credit note: two taps, because it cannot be taken back. */
-export function CancelDocument({ companyId, document: d, onCancelled }: CancelDocumentProps) {
-  const [open, setOpen] = useState(false);
+export function CancelDocument({ companyId, document: d, onCancelled, startOpen = false }: CancelDocumentProps) {
+  const [open, setOpen] = useState(startOpen);
   const [reason, setReason] = useState<CancelReason>("01");
   // One per attempt to undo: a retry after a lost connection returns the same note.
   const [requestId] = useState(newRequestId);

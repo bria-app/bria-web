@@ -1,18 +1,37 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
+import { useApi } from "@/hooks/useApi";
+import { newRequestId } from "@/features/emission/draft";
+import { emissionApi } from "@/services/api/emission";
 import { CheckoutError, lostSalesApi, posApi } from "@/services/api/pos";
 import { soles, units } from "@/lib/format";
-import type { CatalogProduct, PaymentMethod, SalesDocumentType, SalesOrder } from "@/types/pos";
+import { round2 } from "@/lib/money";
+import type { CatalogProduct, CreateSalesOrderBody, PaymentMethod, SalesDocumentType, SalesOrder } from "@/types/pos";
 import { CartLine, cartTotals, lineGross, newLine, toNumber } from "./cart";
 import { ClientData, EMPTY_CLIENT, clientDocType, clientProblem } from "./client";
+
+/** The other way she paid, when it was in two: the first one pays the rest. */
+export interface SecondPayment {
+  method: PaymentMethod;
+  /** As typed. */
+  amount: string;
+}
 
 /** Everything the till holds for the sale being built, plus the checkout call. */
 export function useTill(companyId: string | null) {
   const toast = useToast();
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [doc, setDoc] = useState<SalesDocumentType>("boleta");
+  const [chosenDoc, setDoc] = useState<SalesDocumentType>("boleta");
+  // Where the boletas go, or why there cannot be any. A seller without the permission gets an error.
+  const setup = useApi(() => (companyId ? emissionApi.setup(companyId) : Promise.resolve(null)), [companyId]);
+  const canIssue = !!setup.data && !setup.data.problem;
+  const noIssue = setup.data?.problem ?? setup.error;
+  const doc: SalesDocumentType = noIssue ? "nota_venta" : chosenDoc;
+  const real = setup.data?.environment === "produccion" && doc !== "nota_venta";
+  const [pin, setPin] = useState("");
+  const [second, setSecond] = useState<SecondPayment | null>(null);
   const [client, setClient] = useState<ClientData>(EMPTY_CLIENT);
   const [payment, setPayment] = useState<PaymentMethod>("efectivo");
   const [received, setReceived] = useState("");
@@ -21,6 +40,11 @@ export function useTill(companyId: string | null) {
   const [receipt, setReceipt] = useState<SalesOrder | null>(null);
 
   const totals = useMemo(() => cartTotals(lines), [lines]);
+  const other = second ? round2(toNumber(second.amount)) : 0;
+  const first = round2(totals.total - other);
+  /** What she pays in cash: the change is of that, not of the total. */
+  const cash = payment === "efectivo" ? first : second?.method === "efectivo" ? other : 0;
+  const attempt = useRef({ body: "", id: "" });
 
   const recordLost = useCallback(
     (product: CatalogProduct, requested: number) => {
@@ -102,6 +126,8 @@ export function useTill(companyId: string | null) {
     setDoc("boleta");
     setPayment("efectivo");
     setReceived("");
+    setSecond(null);
+    setPin("");
     setError(null);
   };
 
@@ -114,10 +140,12 @@ export function useTill(companyId: string | null) {
     }
     const clientIssue = clientProblem(doc, client, totals.total);
     if (clientIssue) return clientIssue;
-    if (payment === "efectivo" && received !== "" && toNumber(received) < totals.total)
-      return `Faltan ${soles(totals.total - toNumber(received))} por recibir.`;
+    if (second && (other <= 0 || first <= 0)) return "Escribe cuánto pagó de la otra forma: más de cero y menos que el total.";
+    if (cash > 0 && received !== "" && toNumber(received) < cash) return `Faltan ${soles(cash - toNumber(received))} por recibir.`;
+    if (doc !== "nota_venta" && !canIssue) return "Un momento: preparando la emisión…";
+    if (real && pin.length < 4) return "Escribe tu clave de emisión para cobrar.";
     return null;
-  }, [lines, doc, client, payment, received, totals.total]);
+  }, [lines, doc, client, second, other, first, cash, received, totals.total, canIssue, real, pin]);
 
   const syncShortages = (err: CheckoutError) => {
     setLines((prev) =>
@@ -135,7 +163,7 @@ export function useTill(companyId: string | null) {
     setSubmitting(true);
     setError(null);
     try {
-      const order = await posApi.checkout(companyId, {
+      const body: CreateSalesOrderBody = {
         items: lines.map((l) => ({
           product_id: l.product.id,
           quantity: l.quantity,
@@ -148,13 +176,24 @@ export function useTill(companyId: string | null) {
         client_name: client.name.trim(),
         client_address: doc === "factura" ? client.address.trim() : "",
         payment_method: payment,
-        amount_received: payment === "efectivo" && received !== "" ? toNumber(received) : null,
+        payments: second ? [{ method: payment, amount: first }, { method: second.method, amount: other }] : [],
+        amount_received: cash > 0 && received !== "" ? toNumber(received) : null,
+      };
+      // The same sale pressed twice, or after losing the connection, is never charged nor issued twice.
+      const same = JSON.stringify(body);
+      if (attempt.current.body !== same) attempt.current = { body: same, id: newRequestId() };
+      const order = await posApi.checkout(companyId, {
+        ...body,
+        request_id: attempt.current.id,
+        ...(doc !== "nota_venta" && setup.data ? { emit: { environment: setup.data.environment, pin } } : {}),
       });
+      attempt.current = { body: "", id: "" };
       resetSale();
       setReceipt(order);
     } catch (err) {
       if (err instanceof CheckoutError && err.status === 409 && err.shortages.length) syncShortages(err);
       else setError(err instanceof Error ? err.message : "No pudimos registrar la venta. Inténtalo de nuevo.");
+      setPin("");
     } finally {
       setSubmitting(false);
     }
@@ -168,7 +207,19 @@ export function useTill(companyId: string | null) {
     client,
     setClient,
     payment,
-    setPayment,
+    setPayment: (method: PaymentMethod) => {
+      setPayment(method);
+      if (second?.method === method) setSecond(null);
+    },
+    second,
+    setSecond,
+    first,
+    cash,
+    setup: setup.data,
+    noIssue,
+    real,
+    pin,
+    setPin,
     received,
     setReceived,
     submitting,

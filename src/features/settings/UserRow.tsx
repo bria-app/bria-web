@@ -87,6 +87,11 @@ export function UserRow({ user, isMe, editable, busy, onRole, onPassword, onTogg
         )}
         {editable && (
           <>
+            {user.role === "seller" && !disabled && onOpen && (
+              <button type="button" onClick={onOpen} className="btn btn-secondary h-10 px-3 text-[13px]" aria-label={`Permisos de ${user.full_name}`}>
+                Permisos
+              </button>
+            )}
             <button
               type="button"
               onClick={onPassword}

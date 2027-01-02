@@ -4,6 +4,7 @@ import { queryString as qs } from "./query";
 import type {
   CatalogProduct,
   CreateSalesOrderBody,
+  IssueForSaleBody,
   LostSale,
   SalesOrder,
   SalesOrderFilters,
@@ -65,6 +66,9 @@ export const posApi = {
     apiClient.get<SalesSummary>(`${base(companyId)}/sales-orders/summary${qs(params)}`),
   get: (companyId: string, orderId: string) =>
     apiClient.get<SalesOrder>(`${base(companyId)}/sales-orders/${orderId}`),
+  /** For a sale without a boleta, or whose boleta SUNAT rejected. */
+  issue: (companyId: string, orderId: string, body: IssueForSaleBody) =>
+    apiClient.post<SalesOrder>(`${base(companyId)}/sales-orders/${orderId}/comprobante`, body),
   void: (companyId: string, orderId: string, reason = "") =>
     apiClient.post<SalesOrder>(`${base(companyId)}/sales-orders/${orderId}/void`, { reason }).then(salesChanged),
 };

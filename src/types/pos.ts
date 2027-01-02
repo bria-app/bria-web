@@ -1,5 +1,6 @@
 /** POS (Nueva venta), Ventas and lost sales — mirrors of the sales-orders API. */
 import type { Numeric } from "@/types/api";
+import type { EmissionEnvironment, EmissionStatus } from "@/types/emission";
 
 export type SalesDocumentType = "boleta" | "factura" | "nota_venta";
 export type PosClientDocType = "dni" | "ruc" | "none";
@@ -19,6 +20,28 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   plin: "Plin",
   transferencia: "Transferencia",
 };
+
+/** «Mixto» for a sale paid in several ways: `payments` says how much of each. */
+export const paymentLabel = (method: string): string => (method === "mixto" ? "Mixto" : (PAYMENT_LABEL[method as PaymentMethod] ?? method));
+
+/** Inside a sentence: «con efectivo», «con Yape». */
+export const paymentInWords = (method: PaymentMethod): string =>
+  method === "yape" || method === "plin" ? PAYMENT_LABEL[method] : PAYMENT_LABEL[method].toLowerCase();
+
+export interface Payment {
+  method: PaymentMethod;
+  amount: Numeric;
+}
+
+/** The boleta or factura sent to SUNAT for a sale. */
+export interface SaleComprobante {
+  id: string;
+  number: string;
+  environment: EmissionEnvironment;
+  status: EmissionStatus;
+  message: string;
+  share_token: string;
+}
 
 /** Product as the till sees it (GET /sales-orders/lookup and /catalog). */
 export interface CatalogProduct {
@@ -55,8 +78,14 @@ export interface CreateSalesOrderBody {
   client_name?: string;
   client_address?: string;
   payment_method: PaymentMethod;
+  /** Only when paid in more than one way; they add up to the total. */
+  payments?: { method: PaymentMethod; amount: number }[];
   amount_received?: number | null;
   notes?: string;
+  /** One per sale: sending it again returns the same sale. */
+  request_id?: string;
+  /** Issues the boleta or factura in SUNAT with the sale. */
+  emit?: { environment: EmissionEnvironment; pin: string };
 }
 
 export interface SalesOrderLine {
@@ -87,7 +116,9 @@ export interface SalesOrder {
   client_address: string;
   seller_id: string | null;
   seller_name: string;
-  payment_method: PaymentMethod;
+  payment_method: PaymentMethod | "mixto";
+  payments: Payment[];
+  comprobante: SaleComprobante | null;
   amount_received: Numeric | null;
   change: Numeric | null;
   discount_total: Numeric;
@@ -121,7 +152,9 @@ export interface SalesOrderRow {
   client_name: string;
   seller_id: string | null;
   seller_name: string;
-  payment_method: PaymentMethod;
+  payment_method: PaymentMethod | "mixto";
+  payments: Payment[];
+  comprobante: SaleComprobante | null;
   items_count: number;
   units: number;
   subtotal: Numeric;
@@ -150,6 +183,17 @@ export interface SalesOrderFilters {
   q?: string;
   page?: number;
   size?: number;
+}
+
+export interface IssueForSaleBody {
+  request_id: string;
+  document_type: "boleta" | "factura";
+  client_doc_type: PosClientDocType;
+  client_doc_number: string;
+  client_name: string;
+  client_address: string;
+  environment: EmissionEnvironment;
+  pin: string;
 }
 
 /** Revenue includes IGV; gross_margin = revenue_net (without IGV) − Σ qty × unit_cost. */

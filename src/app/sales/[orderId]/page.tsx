@@ -17,6 +17,7 @@ import { DocumentBadge, OrderStatusBadge } from "@/features/pos/DocumentBadge";
 import { ReceiptPreview } from "@/features/invoicing/ReceiptPreview";
 import { OrderInfoCards } from "@/features/sales/OrderInfoCards";
 import { OrderLinesCard } from "@/features/sales/OrderLinesCard";
+import { IssueForSale } from "@/features/sales/IssueForSale";
 import { VoidOrderModal } from "@/features/sales/VoidOrderModal";
 import { tookNoStock } from "@/features/sales/orderOrigin";
 import { DOCUMENT_LABEL, type SalesOrder } from "@/types/pos";
@@ -32,8 +33,9 @@ export default function SaleDetailPage() {
     [companyId, orderId],
   );
   const [voided, setVoided] = useState<SalesOrder | null>(null);
-  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState<false | "see" | "cancel">(false);
   const [voidOpen, setVoidOpen] = useState(false);
+  const [issueOpen, setIssueOpen] = useState(false);
   const o = voided ?? order.data;
 
   return (
@@ -66,11 +68,17 @@ export default function SaleDetailPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" onClick={() => setReceiptOpen(true)}>
+                <Button variant="secondary" onClick={() => setReceiptOpen("see")}>
                   <Printer aria-hidden className="h-4 w-4" /> Ver {DOCUMENT_LABEL[o.document_type].toLowerCase()}
                 </Button>
+                {isAdmin && canTakeComprobante(o) && (
+                  <Button variant="strong" onClick={() => setIssueOpen(true)}>
+                    Hacer boleta o factura
+                  </Button>
+                )}
+                {/* With a valid boleta, undoing it (a credit note) is what undoes the sale. */}
                 {isAdmin && o.status === "completed" && (
-                  <Button variant="danger" onClick={() => setVoidOpen(true)}>
+                  <Button variant="danger" onClick={() => (o.comprobante?.status === "aceptado" ? setReceiptOpen("cancel") : setVoidOpen(true))}>
                     <Ban aria-hidden className="h-4 w-4" /> Anular venta
                   </Button>
                 )}
@@ -89,7 +97,31 @@ export default function SaleDetailPage() {
               <OrderInfoCards order={o} showCost={!isSeller} />
             </div>
 
-            <ReceiptPreview order={o} company={company} open={receiptOpen} onClose={() => setReceiptOpen(false)} />
+            <ReceiptPreview
+              order={o}
+              company={company}
+              open={!!receiptOpen}
+              onClose={() => setReceiptOpen(false)}
+              canCancel={isAdmin}
+              startCancel={receiptOpen === "cancel"}
+              onCancelled={() => {
+                setVoided(null);
+                order.reload();
+                toast("Anulada. Las unidades volvieron al inventario.");
+              }}
+            />
+            {issueOpen && (
+              <IssueForSale
+                order={o}
+                companyId={companyId}
+                onClose={() => setIssueOpen(false)}
+                onIssued={(next) => {
+                  setVoided(next);
+                  setIssueOpen(false);
+                  setReceiptOpen("see");
+                }}
+              />
+            )}
             {isAdmin && (
               <VoidOrderModal
                 open={voidOpen}
@@ -109,6 +141,10 @@ export default function SaleDetailPage() {
     </div>
   );
 }
+
+/** A sale of the till with no boleta, or whose boleta SUNAT rejected. Imported history stays as it came. */
+const canTakeComprobante = (o: SalesOrder) =>
+  o.status === "completed" && !o.invoice_id && !tookNoStock(o) && (!o.comprobante || o.comprobante.status === "rechazado");
 
 /** Banner of a voided sale: imported history gave no units back, a till sale did. */
 function voidedText(o: SalesOrder): string {

@@ -18,6 +18,7 @@ import { posApi } from "@/services/api/pos";
 import { usersApi } from "@/services/api/users";
 import type { UserDTO } from "@/types/api";
 import { roleInfo } from "./roles";
+import { SellerPowers } from "./SellerPowers";
 
 type Period = "month" | "30d" | "all";
 
@@ -86,6 +87,7 @@ function MemberBody({ user, companyId, canRename, onClose, onChanged }: Omit<Mem
       </header>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+        {canRename && user.role === "seller" && <SellerPowers user={user} companyId={companyId} onChanged={onChanged} />}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-[15px] font-semibold text-text-primary">Cómo vende</h3>
           <Segmented<Period> label="Período" size="sm" value={period} onChange={setPeriod} options={PERIODS} />

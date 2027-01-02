@@ -61,8 +61,10 @@ export async function loadTodayCash(companyId: string): Promise<TodayCash> {
       total += amount;
       tickets += 1;
       bucket.today += amount;
-      const p = pay.get(t.payment_method) ?? { total: 0, orders: 0 };
-      pay.set(t.payment_method, { total: p.total + amount, orders: p.orders + 1 });
+      for (const part of t.payments ?? [{ method: t.payment_method, amount }]) {
+        const p = pay.get(part.method) ?? { total: 0, orders: 0 };
+        pay.set(part.method, { total: p.total + Number(part.amount), orders: p.orders + 1 });
+      }
     } else if (day === yesterday) {
       bucket.yesterday += amount;
       if (minutes <= nowMinutes) yesterdaySoFar += amount;

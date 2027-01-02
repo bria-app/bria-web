@@ -2,7 +2,7 @@ import { CLIENT_DOC_LABEL } from "@/features/pos/client";
 import { amountInWords } from "@/features/pos/peru";
 import { dateTime, formatNumber } from "@/lib/format";
 import type { CompanyDTO } from "@/types/api";
-import { PAYMENT_LABEL, type SalesOrder } from "@/types/pos";
+import { paymentLabel, type SalesOrder } from "@/types/pos";
 
 const money = (v: number | string | null | undefined) => formatNumber(v, 2);
 
@@ -71,8 +71,10 @@ export function Ticket({ order, company }: { order: SalesOrder; company: Company
       </div>
       <p className="text-[10.5px]">{amountInWords(Number(order.total))}</p>
       <Divider />
-      <Row label="Pago" value={PAYMENT_LABEL[order.payment_method] ?? order.payment_method} />
-      {order.payment_method === "efectivo" && order.amount_received != null && (
+      {order.payments.map((p) => (
+        <Row key={p.method} label="Pago" value={order.payments.length > 1 ? `${paymentLabel(p.method)} ${money(p.amount)}` : paymentLabel(p.method)} />
+      ))}
+      {order.amount_received != null && (
         <>
           <Row label="Recibido" value={money(order.amount_received)} />
           <Row label="Vuelto" value={money(order.change)} />

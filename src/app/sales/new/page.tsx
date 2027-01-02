@@ -115,7 +115,7 @@ export default function TillPage() {
           onOpenCamera={openCamera}
           isSeller={isSeller}
         />
-        <TicketPanel till={till} />
+        <TicketPanel till={till} companyId={companyId} />
       </div>
 
       {cameraLoaded && <CameraScannerModal open={cameraOpen} onClose={closeCamera} onDetected={onCameraDetected} />}

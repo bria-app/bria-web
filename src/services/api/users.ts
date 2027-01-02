@@ -1,7 +1,7 @@
 /** Company users: sellers (username login) and admins. */
 import { apiClient } from "@/services/api/client";
 import { forget } from "@/services/api/cache";
-import type { UserDTO, UserRole } from "@/types/api";
+import type { SellerPermission, UserDTO, UserRole } from "@/types/api";
 
 const base = (companyId: string) => `/companies/${companyId}`;
 
@@ -15,7 +15,7 @@ export const usersApi = {
   update: async (
     companyId: string,
     userId: string,
-    body: { full_name?: string; password?: string; status?: "active" | "disabled" },
+    body: { full_name?: string; password?: string; status?: "active" | "disabled"; permissions?: SellerPermission[] },
   ) => {
     const user = await apiClient.patch<UserDTO>(`${base(companyId)}/users/${userId}`, body);
     forget("/auth/me");
