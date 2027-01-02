@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { cn } from "@/lib/utils";
 import type { SalesDocumentType } from "@/types/pos";
+import { useClientLookup } from "@/features/emission/useClientLookup";
 import { ClientData, EMPTY_CLIENT, clientProblem, clientRequired } from "./client";
 
 interface ClientSectionProps {
@@ -14,6 +15,8 @@ interface ClientSectionProps {
   onClient: (client: ClientData) => void;
   onDoc: (doc: SalesDocumentType) => void;
   total: number;
+  /** Given only when the DNI or RUC can bring the name. */
+  lookupCompanyId?: string | null;
 }
 
 const docLabel = (n: string) => (n.length === 11 ? `RUC ${n}` : `DNI ${n}`);
@@ -22,9 +25,10 @@ const docLabel = (n: string) => (n.length === 11 ? `RUC ${n}` : `DNI ${n}`);
  * Client data is free text on the sale (there is no customer list in the backend).
  * Collapsed it reads like a line of the comprobante; tap to fill DNI/RUC and name.
  */
-export function ClientSection({ doc, client, onClient, onDoc, total }: ClientSectionProps) {
+export function ClientSection({ doc, client, onClient, onDoc, total, lookupCompanyId = null }: ClientSectionProps) {
   const [editing, setEditing] = useState(false);
   const [tried, setTried] = useState(false);
+  const lookup = useClientLookup(lookupCompanyId, client, onClient);
   const number = client.docNumber.trim();
   const problem = clientProblem(doc, client, total);
   const required = clientRequired(doc, total);
@@ -76,7 +80,7 @@ export function ClientSection({ doc, client, onClient, onDoc, total }: ClientSec
           label={doc === "factura" ? "Razón social" : "Nombre"}
           value={client.name}
           onChange={(e) => set({ name: e.target.value })}
-          hint={required ? undefined : "Opcional"}
+          hint={lookup?.message || (required ? undefined : "Opcional")}
           onKeyDown={(e) => e.key === "Enter" && confirm()}
         />
       </div>

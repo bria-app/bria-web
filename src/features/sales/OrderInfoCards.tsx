@@ -1,7 +1,8 @@
+import { STATUS } from "@/features/emission/labels";
 import { Card } from "@/components/ui/Card";
 import { percent, soles } from "@/lib/format";
 import { missingCostNote } from "@/lib/missingCost";
-import { PAYMENT_LABEL, type SalesOrder } from "@/types/pos";
+import { paymentLabel, type SalesOrder } from "@/types/pos";
 import { CLIENT_DOC_LABEL } from "@/features/pos/client";
 
 /** Client, payment and comprobante facts; cost and margin only for roles that may see them. */
@@ -22,17 +23,23 @@ export function OrderInfoCards({ order: o, showCost }: { order: SalesOrder; show
       </Info>
 
       <Info title="Pago">
-        <Row label="Forma de pago" value={PAYMENT_LABEL[o.payment_method] ?? o.payment_method} />
+        <Row label="Forma de pago" value={o.payments.length > 1 ? o.payments.map((p) => `${paymentLabel(p.method)} ${soles(p.amount)}`).join(" + ") : paymentLabel(o.payment_method)} />
         {o.amount_received != null && <Row label="Recibido" value={soles(o.amount_received)} mono />}
         {o.change != null && <Row label="Vuelto" value={soles(o.change)} mono />}
         <Row label="Atendió" value={o.seller_name || "—"} />
       </Info>
 
       <Info title="Comprobante">
-        {o.invoice_id ? (
+        {o.comprobante ? (
+          <>
+            <Row label="SUNAT" value={o.status === "voided" && o.comprobante.status === "aceptado" ? "Anulada" : STATUS[o.comprobante.status].label} />
+            {o.comprobante.status !== "aceptado" && <p className="text-[12.5px] text-text-muted">{o.comprobante.message}</p>}
+            {o.comprobante.environment === "beta" && <p className="text-[12.5px] text-text-muted">Es una prueba: no tiene valor.</p>}
+          </>
+        ) : o.invoice_id ? (
           <>
             <Row label="Estado" value={o.invoice_status === "anulada" ? "Anulado" : "Emitido"} />
-            <p className="text-[12.5px] text-text-muted">Es un registro interno: no se envió a SUNAT. Las boletas y facturas válidas se hacen en Emitir.</p>
+            <p className="text-[12.5px] text-text-muted">Es un registro interno: no se envió a SUNAT. Es de cuando la caja todavía no enviaba sus boletas.</p>
           </>
         ) : (
           <p className="text-[13px] text-text-secondary">Nota de venta: documento interno, no es comprobante de pago.</p>

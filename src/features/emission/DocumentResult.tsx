@@ -10,6 +10,7 @@ import { emissionApi, sharedPdfUrl } from "@/services/api/emission";
 import type { ElectronicDocument } from "@/types/emission";
 import { isMobile } from "./draft";
 import { CancelDocument } from "./CancelDocument";
+import { PrintButton } from "./PrintButton";
 import { docLabel } from "./labels";
 
 const VIEW = {
@@ -45,10 +46,11 @@ interface DocumentResultProps {
   onUpdate: (document: ElectronicDocument) => void;
   /** Whether this person may undo it. */
   canCancel: boolean;
+  startCancel?: boolean;
 }
 
 /** One issued comprobante: SUNAT's answer and its PDF. */
-export function DocumentResult({ companyId, document: d, phone: given = "", onUpdate, canCancel }: DocumentResultProps) {
+export function DocumentResult({ companyId, document: d, phone: given = "", onUpdate, canCancel, startCancel = false }: DocumentResultProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Loaded ahead: phones only open the share menu right after a tap, not after a download.
@@ -115,6 +117,7 @@ export function DocumentResult({ companyId, document: d, phone: given = "", onUp
       )}
       {d.environment === "beta" && <p className="text-[13px] text-text-muted">Es una prueba: no tiene valor y no aparece en SUNAT.</p>}
       <div className="flex w-full flex-col gap-2">
+        {canCancel && d.can_cancel && startCancel && <CancelDocument companyId={companyId} document={d} onCancelled={onUpdate} startOpen />}
         {d.status === "pendiente" && (
           <Button size="lg" loading={sending} onClick={resend} className="h-14 text-[16px]">
             Enviar a SUNAT otra vez
@@ -147,12 +150,13 @@ export function DocumentResult({ companyId, document: d, phone: given = "", onUp
             )}
           </>
         )}
+        {d.status !== "rechazado" && <PrintButton companyId={companyId} documentId={d.id} onError={setError} />}
         {d.status !== "rechazado" && file && (
           <Button variant="ghost" size="lg" onClick={() => download(file)}>
             <Download aria-hidden className="h-5 w-5" /> Guardar el PDF
           </Button>
         )}
-        {canCancel && d.can_cancel && <CancelDocument companyId={companyId} document={d} onCancelled={onUpdate} />}
+        {canCancel && d.can_cancel && !startCancel && <CancelDocument companyId={companyId} document={d} onCancelled={onUpdate} />}
         {(error || pdf.error) && (
           <p role="alert" className="text-[14px] text-danger">
             {error ?? pdf.error}

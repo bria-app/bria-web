@@ -5,7 +5,7 @@ import { CLIENT_DOC_LABEL } from "@/features/pos/client";
 import { DocumentBadge, OrderStatusBadge } from "@/features/pos/DocumentBadge";
 import { cn } from "@/lib/utils";
 import { dateTime, soles } from "@/lib/format";
-import { DOCUMENT_LABEL, PAYMENT_LABEL, type SalesOrderRow } from "@/types/pos";
+import { DOCUMENT_LABEL, paymentLabel, type SalesOrderRow } from "@/types/pos";
 
 const TH = "whitespace-nowrap px-3 py-3 text-[12px] font-semibold text-text-muted";
 const TD = "px-3 py-2.5";
@@ -83,7 +83,7 @@ export function SalesTable({ rows, showSeller, dimmed }: { rows: SalesOrderRow[]
                     <span className="block max-w-[180px] truncate">{o.seller_name || "—"}</span>
                   </td>
                 )}
-                <td className={cn(TD, "hidden whitespace-nowrap text-text-secondary xl:table-cell")}>{PAYMENT_LABEL[o.payment_method] ?? o.payment_method}</td>
+                <td className={cn(TD, "hidden whitespace-nowrap text-text-secondary xl:table-cell")}>{paymentLabel(o.payment_method)}</td>
                 <td
                   className={cn(
                     TD,

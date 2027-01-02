@@ -42,5 +42,7 @@ export const emissionApi = {
     apiClient.put<Activation>(`${base(companyId)}/activation/numbering`, { series, last, password }),
   deleteCredentials: (companyId: string, password: string) =>
     apiClient.post<Activation>(`${base(companyId)}/activation/delete`, { password }),
-  pdf: async (companyId: string, id: string): Promise<Blob> => (await apiClient.getBlob(`${base(companyId)}/${id}/pdf`)).blob,
+  /** `width`: of the paper, in millimetres. */
+  pdf: async (companyId: string, id: string, width: 80 | 58 = 80): Promise<Blob> =>
+    (await apiClient.getBlob(`${base(companyId)}/${id}/pdf?width=${width}`)).blob,
 };
